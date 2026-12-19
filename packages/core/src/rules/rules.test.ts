@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { InvoiceFields } from "../invoice.ts";
-import { runRules, type RuleContext } from "./index.ts";
+import { runRules as runAllRules, type RuleContext } from "./index.ts";
+import { missingRequiredField } from "./missing-required-field.ts";
+
+/** Only the rule under test; the other rules have their own tests. */
+const runRules = (fields: InvoiceFields, context: RuleContext) =>
+  runAllRules(fields, context, [missingRequiredField]);
 
 const complete: InvoiceFields = {
   supplierName: "UAB Example",
