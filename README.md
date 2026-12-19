@@ -1,0 +1,92 @@
+# Invoice Processor
+
+A prototype of AI-assisted accounts-payable automation. Supplier invoices (PDF) are read by an LLM, checked by deterministic business rules, and posted to an accounting system. People only review the exceptions.
+
+> **Status:** in development. The design is in [docs/spec.md](docs/spec.md); features land one pull request at a time.
+
+## The problem
+
+Accounts-payable teams key supplier invoices into their ERP by hand: supplier, VAT number, invoice number, dates, line items, totals. It's slow and error-prone, and most invoices are routine. The interesting work is the exceptions: totals that don't add up, unknown suppliers, duplicates, invoices sent to the wrong company.
+
+This prototype automates the routine part and routes the exceptions to a person, with the reasons spelled out.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[PDF invoices<br/>data/inbox] --> B[Extract<br/>Claude]
+    B --> C[Zod schema<br/>+ normalize]
+    C --> D[Deterministic<br/>rules]
+    D -- no flags --> E[Mock ERP<br/>ledger]
+    D -- flags --> F[Review UI]
+    F -- approve --> E
+    F -- reject --> G[Rejected]
+    H[MCP server] -- HTTP API only --> F
+```
+
+1. **Extract:** each PDF is sent to Claude, which returns structured JSON (supplier, buyer, invoice number, dates, line items, totals). Lithuanian and English invoices are supported.
+2. **Validate:** the output must match a Zod schema (one retry, then flagged). Amounts are converted to integer cents.
+3. **Check:** deterministic rules flag problems: totals that don't add up, missing or malformed VAT numbers (LT, LV, PL formats), duplicates, unknown suppliers, invoices addressed to a different buyer.
+4. **Post or flag:** clean invoices are posted to a mock ERP over HTTP; flagged ones wait in the review UI.
+5. **Review:** a person sees the flags next to the original PDF, fixes fields, and approves or rejects. Hard flags block approval; soft flags need a recorded override reason.
+6. **Measure:** an eval scores extraction accuracy per field against ground truth, on a dev set and a held-out set.
+
+## Design decisions
+
+- **The LLM extracts, code decides.** Validity is decided by unit-tested rules, not by the model. The model reports no confidence scores: an LLM can be confidently wrong, so confidence isn't a signal we trust.
+- **Agents go through the API, never the database.** The MCP server calls the same HTTP API as the UI, so the same rules, limits and company scoping apply to every caller. Approve and reject require human confirmation in the client.
+- **Every query is scoped by company.** The system is built for processing invoices on behalf of several client companies. Each client's invoices, suppliers and ledger are isolated, and a test proves one company can't see another's data. That also contains prompt injection: an agent can't be talked into reading data its company can't access.
+- **Honest evals.** The model only ever receives the PDF; ground truth is loaded after extraction; PDFs carry no metadata and have neutral names; the prompt is tuned on a dev set and checked against a holdout set nobody tunes on.
+- **Audit trail.** The original LLM output is stored separately from human corrections and override reasons, so every decision can be traced and every correction can become a new eval case.
+- **Money in integer cents, dates as `YYYY-MM-DD`.** No floating-point surprises in "net + VAT = gross".
+- **Replaceable boundaries.** The model sits behind an `Extractor` interface and the ERP behind an `AccountingClient` interface, so a local model or a real Odoo integration could be swapped in.
+
+## Tech stack
+
+TypeScript (strict) · Node.js 24 · pnpm workspace · Fastify · React + Vite + MUI · Zod · Claude API · SQLite (`node:sqlite`) · MCP TypeScript SDK · pdfkit · Vitest · React Testing Library · Playwright
+
+```
+packages/core   schemas, rules, extraction, store, pipeline
+apps/server     Fastify API, mock ERP, MCP server
+apps/web        React review UI
+data/           sample invoices (generated, fake) and suppliers
+evals/          expected values, scoring, results
+```
+
+## Getting started
+
+Requires Node.js 24 and pnpm.
+
+```bash
+pnpm install
+cp .env.example .env        # add your ANTHROPIC_API_KEY
+pnpm reset                  # fresh database, inbox filled with sample invoices
+pnpm pipeline               # extract, validate, post or flag
+pnpm dev                    # API + review UI
+```
+
+| Command | What it does |
+|---|---|
+| `pnpm dev` | Run the server and the review UI |
+| `pnpm pipeline` | Process new PDFs in `data/inbox/` (already-processed files are skipped) |
+| `pnpm eval` | Score extraction against the expected values (dev and holdout) |
+| `pnpm test` | Unit, API and component tests |
+| `pnpm lint` / `pnpm typecheck` | ESLint / TypeScript |
+| `pnpm reset` | Clear the database and refill the inbox |
+| `pnpm generate-samples` | Regenerate the sample invoices |
+
+All sample data is generated and fake.
+
+## Known limitations
+
+- No OCR: scanned or image-only invoices aren't supported.
+- The ERP is a mock; there is no real Odoo integration.
+- No authentication. The company comes from configuration, standing in for a tenant derived from real auth.
+- VAT numbers are checked for format only, with no VIES lookup.
+- Invoices in Lithuanian and English only.
+- Single currency (EUR).
+- The eval set is small (10-15 invoices), so accuracy figures are indicative, not statistically strong.
+
+## License
+
+[MIT](LICENSE)
