@@ -24,7 +24,8 @@ Node 24 (`.nvmrc`), pnpm.
 | `pnpm run pipeline` | Process new PDFs in the inbox (`pnpm pipeline` is a pnpm built-in) |
 | `pnpm eval` | Run the extraction eval (needs `ANTHROPIC_API_KEY`) |
 | `pnpm test` | Unit, API and component tests |
-| `pnpm lint` / `pnpm typecheck` | ESLint / TypeScript |
+| `pnpm lint` / `pnpm typecheck` | ESLint and Prettier check / TypeScript |
+| `pnpm format` | Format the code with Prettier |
 | `pnpm reset` | Clear the database and refill the inbox from the samples |
 | `pnpm generate-samples` | Regenerate sample PDFs and expected values |
 
