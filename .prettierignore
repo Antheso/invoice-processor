@@ -1,0 +1,7 @@
+pnpm-lock.yaml
+.scratch/
+# Existing hand-formatted docs and skills
+README.md
+AGENTS.md
+docs/
+.claude/

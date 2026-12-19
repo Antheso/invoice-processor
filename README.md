@@ -55,25 +55,34 @@ evals/          expected values, scoring, results
 
 ## Getting started
 
-Requires Node.js 24 and pnpm.
+Requires Node.js 24 (see `.nvmrc`) and pnpm.
 
 ```bash
 pnpm install
-cp .env.example .env        # add your ANTHROPIC_API_KEY
-pnpm reset                  # fresh database, inbox filled with sample invoices
-pnpm pipeline               # extract, validate, post or flag
-pnpm dev                    # API + review UI
+cp .env.example .env        # add your ANTHROPIC_API_KEY (not needed yet)
+pnpm dev                    # API on http://127.0.0.1:3000, review UI on http://localhost:5173
+```
+
+Check that everything is green:
+
+```bash
+pnpm typecheck
+pnpm lint                   # ESLint + Prettier check (`pnpm format` fixes formatting)
+pnpm test
 ```
 
 | Command | What it does |
 |---|---|
-| `pnpm dev` | Run the server and the review UI |
-| `pnpm pipeline` | Process new PDFs in `data/inbox/` (already-processed files are skipped) |
-| `pnpm eval` | Score extraction against the expected values (dev and holdout) |
+| `pnpm dev` | Run the server and the review UI in watch mode |
 | `pnpm test` | Unit, API and component tests |
-| `pnpm lint` / `pnpm typecheck` | ESLint / TypeScript |
+| `pnpm lint` / `pnpm typecheck` | ESLint and Prettier / TypeScript |
+| `pnpm format` | Format the code with Prettier |
+| `pnpm run pipeline` | Process new PDFs in `data/inbox/` (already-processed files are skipped) |
+| `pnpm eval` | Score extraction against the expected values (dev and holdout) |
 | `pnpm reset` | Clear the database and refill the inbox |
 | `pnpm generate-samples` | Regenerate the sample invoices |
+
+`pipeline`, `eval`, `reset` and `generate-samples` are placeholders for now: they print "not implemented yet" and exit with an error until their features land. Use `pnpm run pipeline`, because `pnpm pipeline` is a built-in pnpm command.
 
 All sample data is generated and fake.
 
