@@ -136,7 +136,9 @@ const enMonths = [
 export function formatDate(isoDate: string, language: Language, style: "short" | "long"): string {
   const [year, month, day] = isoDate.split("-").map(Number) as [number, number, number];
   if (language === "lt") {
-    return style === "short" ? isoDate : `${year} m. ${ltMonthsGenitive[month - 1]} ${day} d.`;
+    return style === "short"
+      ? isoDate
+      : `${year} m. ${ltMonthsGenitive[month - 1] ?? ""} ${day} d.`;
   }
   const name = enMonths[month - 1] ?? "";
   return style === "short" ? `${day} ${name.slice(0, 3)} ${year}` : `${name} ${day}, ${year}`;

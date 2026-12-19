@@ -1,4 +1,8 @@
 // All names, numbers and addresses below are invented for the sample set.
+//
+// This file defines the holdout invoices too (and their deliberate problems).
+// Like the holdout PDFs and expected values, don't read it while working on
+// extraction or tuning the prompt.
 import type { Company, Supplier } from "../company.ts";
 import type { FlagCode } from "../flags.ts";
 import type { SampleSet } from "./expected.ts";
@@ -99,7 +103,7 @@ const coffee: SupplierProfile = {
   name: "UAB Žalia kava",
   vatNumber: "LT304455661",
   country: "LT",
-  address: "Pylimo g. 21, LT-01141 Vilnius",
+  address: "Kęstučio g. 21, LT-08116 Vilnius",
   companyCode: "301778899",
   iban: "LT27 4010 0510 0456 7890",
   vatRate: 21,
@@ -254,7 +258,10 @@ export type InvoiceSpec = {
 
 /**
  * The sample invoices. Flags assume the pipeline processes files in name
- * order, so inv-008 (the re-sent copy of inv-003) is the duplicate.
+ * order, so inv-008 (the re-sent copy of inv-003) is the duplicate. Following
+ * the spec literally, an invoice without a supplier VAT number (or with a
+ * mistyped one) also gets `unknown_supplier`: no seeded supplier has exactly
+ * that VAT number.
  */
 export const invoiceSpecs: InvoiceSpec[] = [
   // ---- dev ----
@@ -309,7 +316,7 @@ export const invoiceSpecs: InvoiceSpec[] = [
     issueDate: "2026-10-20",
     paymentDays: 30,
     lineCount: 3,
-    expectedFlags: ["missing_vat_number"],
+    expectedFlags: ["missing_vat_number", "unknown_supplier"],
   },
   {
     file: "inv-005.pdf",

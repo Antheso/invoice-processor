@@ -166,7 +166,8 @@
       "grossTotal": 37761
     },
     "expectedFlags": [
-      "missing_vat_number"
+      "missing_vat_number",
+      "unknown_supplier"
     ]
   },
   {
