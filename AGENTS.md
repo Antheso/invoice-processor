@@ -25,6 +25,7 @@ Node 24 (`.nvmrc`), pnpm.
 | `pnpm eval` | Run the extraction eval (needs `ANTHROPIC_API_KEY`) |
 | `pnpm run extract <pdf>` | Extract one PDF with Claude and print the result (needs `ANTHROPIC_API_KEY`) |
 | `pnpm test` | Unit, API and component tests |
+| `pnpm test:e2e` | The Playwright test of the main demo path (local only; stop `pnpm dev` first) |
 | `pnpm lint` / `pnpm typecheck` | ESLint and Prettier check / TypeScript |
 | `pnpm format` | Format the code with Prettier |
 | `pnpm run reset` | Clear the database, re-seed the company and suppliers, refill the inbox from all samples |

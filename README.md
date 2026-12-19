@@ -75,6 +75,7 @@ pnpm test
 |---|---|
 | `pnpm dev` | Run the server and the review UI in watch mode |
 | `pnpm test` | Unit, API and component tests |
+| `pnpm test:e2e` | The Playwright end-to-end test of the main demo path (local only, see below) |
 | `pnpm lint` / `pnpm typecheck` | ESLint and Prettier / TypeScript |
 | `pnpm format` | Format the code with Prettier |
 | `pnpm run pipeline` | Process new PDFs in `data/inbox/`, post the clean ones to the mock ERP and print a summary (already-processed files are skipped; needs `ANTHROPIC_API_KEY`, and the server running to post) |
@@ -94,6 +95,14 @@ All sample data is generated and fake. `pnpm generate-samples` (seeded, reproduc
 - `evals/expected/dev.json` and `evals/expected/holdout.json`: the expected fields and flags per invoice
 
 The output is committed; a test fails if it is out of date with the generator.
+
+### End-to-end test
+
+`pnpm test:e2e` runs one Playwright test of the demo's main path in a real browser: reset, run the pipeline from the UI, fix the flagged invoice whose totals don't add up, approve it, find it in the ledger, and check that an invoice with a hard flag can't be approved. It's a local check, not part of CI.
+
+It starts its own API server and review UI, with a database and inbox in the system's temp folder, so your demo data isn't touched. The server runs with `EXTRACTOR=expected-values`: instead of calling Claude, the pipeline answers each sample PDF with its expected values, so no API key is needed and every run is the same. Nothing else sets that variable; don't put it in `.env`.
+
+Before the first run, install the browser with `pnpm --filter @invoice-processor/web exec playwright install chromium`. Stop `pnpm dev` first: both need port 3000. A failed run keeps a trace in `apps/web/test-results/` (`pnpm --filter @invoice-processor/web exec playwright show-trace <trace.zip>`).
 
 ## Known limitations
 
