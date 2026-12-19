@@ -1,12 +1,17 @@
-import type { Flag, ReviewEvent } from "@invoice-processor/core";
+import type { Flag, FlagSeverity, ReviewEvent } from "@invoice-processor/core";
 import { Chip, List, ListItem, ListItemText, Typography } from "@mui/material";
+
+const SEVERITY_STYLES = {
+  hard: { label: "Hard", color: "error", variant: "filled", border: "error.main" },
+  soft: { label: "Soft", color: "warning", variant: "outlined", border: "warning.main" },
+} as const satisfies Record<FlagSeverity, object>;
 
 /** The flags with their reasons; hard ones (which block approval) stand out in red. */
 export function FlagList(props: { flags: readonly Flag[] }) {
   return (
     <List aria-label="Flags" disablePadding>
       {props.flags.map((flag, index) => {
-        const hard = flag.severity === "hard";
+        const style = SEVERITY_STYLES[flag.severity];
         return (
           <ListItem
             key={`${flag.code}-${index}`}
@@ -15,16 +20,16 @@ export function FlagList(props: { flags: readonly Flag[] }) {
               alignItems: "flex-start",
               gap: 1.5,
               borderLeft: 4,
-              borderColor: hard ? "error.main" : "warning.main",
+              borderColor: style.border,
               pl: 1.5,
               mb: 1,
             }}
           >
             <Chip
               size="small"
-              label={hard ? "Hard" : "Soft"}
-              color={hard ? "error" : "warning"}
-              variant={hard ? "filled" : "outlined"}
+              label={style.label}
+              color={style.color}
+              variant={style.variant}
               sx={{ mt: 0.5 }}
             />
             <ListItemText

@@ -3,6 +3,7 @@
  * did, each with a timestamp. Plain Zod, so the web app can share it.
  */
 import { z } from "zod";
+import type { Flag } from "./flags.ts";
 
 /**
  * A reviewer approved a flagged invoice. `overrideReason` is the reason
@@ -29,3 +30,16 @@ export const ReviewEventSchema = z.discriminatedUnion("type", [
   RejectedEventSchema,
 ]);
 export type ReviewEvent = z.infer<typeof ReviewEventSchema>;
+
+/**
+ * The flags that block approving an invoice: every hard flag except
+ * `posting_failed`, which approving again retries.
+ */
+export function approvalBlockers(flags: readonly Flag[]): Flag[] {
+  return flags.filter((flag) => flag.severity === "hard" && flag.code !== "posting_failed");
+}
+
+/** Whether approving needs an override reason: when soft flags remain. */
+export function needsOverrideReason(flags: readonly Flag[]): boolean {
+  return flags.some((flag) => flag.severity === "soft");
+}

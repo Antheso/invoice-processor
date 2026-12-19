@@ -1,4 +1,4 @@
-import type { InvoiceDetail } from "@invoice-processor/core";
+import { approvalBlockers, needsOverrideReason, type InvoiceDetail } from "@invoice-processor/core";
 import {
   Alert,
   Box,
@@ -20,7 +20,7 @@ import { FlagList, ReviewHistory } from "./ReviewInfo.tsx";
 import { ReasonDialog } from "./ReasonDialog.tsx";
 import { STATUS_COLORS, STATUS_LABELS } from "./status.ts";
 
-type Dialog = "approve" | "reject" | null;
+type OpenDialog = "approve" | "reject" | null;
 
 /** What a reviewer sees of a flagged invoice, and the approve / reject actions. */
 function ReviewActions(props: {
@@ -28,15 +28,13 @@ function ReviewActions(props: {
   onDone: (invoice: InvoiceDetail) => void;
 }) {
   const { invoice } = props;
-  const [dialog, setDialog] = useState<Dialog>(null);
+  const [dialog, setDialog] = useState<OpenDialog>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // `posting_failed` doesn't block: approving again retries the posting.
-  const blocking = invoice.flags.filter(
-    (flag) => flag.severity === "hard" && flag.code !== "posting_failed",
-  );
-  const needsReason = invoice.flags.some((flag) => flag.severity === "soft");
+  // The same rules the API enforces; `posting_failed` doesn't block.
+  const blocking = approvalBlockers(invoice.flags);
+  const needsReason = needsOverrideReason(invoice.flags);
 
   const run = async (action: () => Promise<InvoiceDetail>) => {
     setBusy(true);
