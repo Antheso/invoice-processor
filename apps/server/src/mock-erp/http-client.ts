@@ -13,7 +13,7 @@ const CreatedSchema = z.object({ entry: LedgerEntrySchema });
 const TIMEOUT_MS = 10_000;
 
 /** The message of a failed `fetch`: Node puts the reason (e.g. ECONNREFUSED) in `cause`. */
-function networkMessage(error: unknown): string {
+export function networkMessage(error: unknown): string {
   if (error instanceof Error && error.name === "TimeoutError") return "timed out";
   const cause = error instanceof Error ? error.cause : undefined;
   if (cause instanceof Error && cause.message) return cause.message;
