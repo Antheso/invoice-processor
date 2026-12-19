@@ -79,6 +79,7 @@ pnpm test
 | `pnpm format` | Format the code with Prettier |
 | `pnpm run pipeline` | Process new PDFs in `data/inbox/` (already-processed files are skipped) |
 | `pnpm eval` | Score extraction against the expected values (dev and holdout) |
+| `pnpm run extract <pdf>` | Extract one invoice PDF with Claude and print the result (needs `ANTHROPIC_API_KEY`) |
 | `pnpm reset` | Clear the database and refill the inbox |
 | `pnpm generate-samples` | Regenerate the sample invoices |
 

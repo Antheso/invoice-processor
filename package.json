@@ -15,6 +15,7 @@
     "typecheck": "pnpm --recursive typecheck",
     "pipeline": "echo 'pipeline: not implemented yet' && exit 1",
     "eval": "echo 'eval: not implemented yet' && exit 1",
+    "extract": "pnpm --filter @invoice-processor/core extract",
     "reset": "echo 'reset: not implemented yet' && exit 1",
     "generate-samples": "pnpm --filter @invoice-processor/core generate-samples"
   },
