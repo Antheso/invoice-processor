@@ -1,11 +1,18 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
-import { App } from "./App.tsx";
+import { screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { json, mockFetch } from "./test/fetch-mock.ts";
+import { renderApp } from "./test/render.tsx";
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe("App", () => {
-  it("shows the app name from core as the page heading", () => {
-    render(<App />);
+  it("shows the app shell with navigation and opens the invoice list by default", async () => {
+    mockFetch(() => json({ invoices: [] }));
 
-    expect(screen.getByRole("heading", { name: "Invoice Processor" })).toBeInTheDocument();
+    renderApp("/");
+
+    expect(screen.getByText("Invoice Processor")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Invoices" })).toHaveAttribute("href", "/invoices");
+    expect(await screen.findByRole("heading", { name: "Invoices" })).toBeInTheDocument();
   });
 });

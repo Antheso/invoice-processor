@@ -1,13 +1,16 @@
-import { Container, Typography } from "@mui/material";
-import { appName } from "@invoice-processor/core";
+import { Navigate, Route, Routes } from "react-router";
+import { AppShell } from "./AppShell.tsx";
+import { InvoicesPage } from "./invoices/InvoicesPage.tsx";
 
+/** The routes; the router itself is provided by `main.tsx` (or a test). */
 export function App() {
   return (
-    <Container sx={{ py: 4 }}>
-      <Typography variant="h4" component="h1">
-        {appName}
-      </Typography>
-      <Typography color="text.secondary">Review queue coming soon.</Typography>
-    </Container>
+    <Routes>
+      <Route element={<AppShell />}>
+        <Route index element={<Navigate to="/invoices" replace />} />
+        <Route path="invoices" element={<InvoicesPage />} />
+        <Route path="*" element={<Navigate to="/invoices" replace />} />
+      </Route>
+    </Routes>
   );
 }
