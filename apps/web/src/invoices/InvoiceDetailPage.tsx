@@ -37,6 +37,8 @@ type OpenDialog = "approve" | "reject" | null;
 /** What a reviewer sees of a flagged invoice, and the approve / reject actions. */
 function ReviewActions(props: {
   invoice: InvoiceDetail;
+  /** While fields are being edited: approving would post the unsaved old ones. */
+  editing: boolean;
   onDone: (invoice: InvoiceDetail) => void;
 }) {
   const { invoice } = props;
@@ -74,7 +76,7 @@ function ReviewActions(props: {
       <Stack direction="row" spacing={1}>
         <Button
           variant="contained"
-          disabled={blocking.length > 0 || busy}
+          disabled={blocking.length > 0 || busy || props.editing}
           loading={busy && dialog === null}
           aria-describedby={blocking.length > 0 ? "approve-blocked" : undefined}
           onClick={() => (needsReason ? setDialog("approve") : void approve())}
@@ -84,12 +86,17 @@ function ReviewActions(props: {
         <Button
           variant="outlined"
           color="error"
-          disabled={busy}
+          disabled={busy || props.editing}
           onClick={() => setDialog("reject")}
         >
           Reject
         </Button>
       </Stack>
+      {props.editing && (
+        <Typography variant="body2" color="text.secondary">
+          Save or cancel the edit first.
+        </Typography>
+      )}
       {blocking.length > 0 && (
         <Typography id="approve-blocked" variant="body2" color="text.secondary">
           Hard flags block approval: {blocking.map((flag) => flag.code).join(", ")}. Fix the fields
@@ -185,7 +192,7 @@ export function InvoiceDetailPage() {
             )}
             {invoice.status === "flagged" && (
               <Paper sx={{ p: 2 }}>
-                <ReviewActions invoice={invoice} onDone={replace} />
+                <ReviewActions invoice={invoice} editing={editing} onDone={replace} />
               </Paper>
             )}
             <Paper sx={{ p: 2 }}>

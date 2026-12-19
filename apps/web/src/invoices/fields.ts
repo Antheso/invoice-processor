@@ -2,10 +2,18 @@
  * The invoice fields as the review UI names and formats them: one list for
  * the read-only view, the edit form and the review history.
  */
-import { formatEuros, type Correction, type InvoiceFields } from "@invoice-processor/core";
+import {
+  formatEuros,
+  type Correction,
+  type EditFieldsBody,
+  type InvoiceFields,
+} from "@invoice-processor/core";
 
-/** `money` is cents shown as euros; `date` is `YYYY-MM-DD`. */
-export type FieldKind = "text" | "date" | "money";
+/**
+ * How a field is shown and entered: `money` is cents shown as euros, `date`
+ * is `YYYY-MM-DD`, `rate` a whole percentage.
+ */
+export type FieldKind = "text" | "date" | "money" | "number" | "rate";
 
 type HeaderKey = Exclude<keyof InvoiceFields, "lineItems">;
 
@@ -30,7 +38,11 @@ export const LINE_FIELDS = [
   { key: "net", label: "Net", kind: "money" },
   { key: "vatRate", label: "VAT %", kind: "rate" },
   { key: "vatAmount", label: "VAT", kind: "money" },
-] as const;
+] as const satisfies ReadonlyArray<{
+  key: keyof EditFieldsBody["lineItems"][number];
+  label: string;
+  kind: FieldKind;
+}>;
 
 const MONEY_KEYS = new Set<string>(
   [...HEADER_FIELDS, ...LINE_FIELDS].filter((f) => f.kind === "money").map((f) => f.key),
@@ -49,14 +61,9 @@ function formatValue(key: string, value: Correction["oldValue"]): string {
 /** A correction for people: "Gross total: 120.00 € → 121.00 €", "Line 2 VAT: …". */
 export function describeCorrection(correction: Correction): string {
   const line = /^lineItems\[(\d+)\](?:\.(\w+))?$/.exec(correction.field);
-  if (line) {
-    const number = Number(line[1]) + 1;
-    const key = line[2];
-    if (key === undefined) {
-      return `Line ${number} ${correction.oldValue === null ? "added" : "removed"}`;
-    }
-    return `Line ${number} ${LABELS.get(key) ?? key}: ${formatValue(key, correction.oldValue)} → ${formatValue(key, correction.newValue)}`;
-  }
-  const key = correction.field;
-  return `${LABELS.get(key) ?? key}: ${formatValue(key, correction.oldValue)} → ${formatValue(key, correction.newValue)}`;
+  const prefix = line ? `Line ${Number(line[1]) + 1} ` : "";
+  const key = line ? line[2] : correction.field;
+  if (key === undefined) return `${prefix}${correction.oldValue === null ? "added" : "removed"}`;
+  const { oldValue, newValue } = correction;
+  return `${prefix}${LABELS.get(key) ?? key}: ${formatValue(key, oldValue)} → ${formatValue(key, newValue)}`;
 }

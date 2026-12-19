@@ -27,14 +27,8 @@ export type CorrectionResult = {
 };
 
 type EditedLine = Omit<LineItem, "vatAmountComputed">;
-const LINE_KEYS = [
-  "description",
-  "quantity",
-  "unitPrice",
-  "net",
-  "vatRate",
-  "vatAmount",
-] as const satisfies ReadonlyArray<keyof EditedLine>;
+/** The fields of a line a reviewer edits (all but the computed-VAT marker). */
+const LINE_KEYS = EditFieldsBodySchema.shape.lineItems.element.keyof().options;
 
 /** Fields with nothing filled in: what an invoice without extracted fields is corrected from. */
 export const EMPTY_FIELDS: InvoiceFields = {

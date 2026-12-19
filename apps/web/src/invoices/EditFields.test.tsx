@@ -78,6 +78,7 @@ describe("Editing fields on the invoice detail page", () => {
 
     expect(await screen.findByRole("button", { name: "Approve" })).toBeDisabled();
     await userEvent.click(screen.getByRole("button", { name: "Edit fields" }));
+    expect(screen.getByRole("button", { name: "Reject" })).toBeDisabled();
     const total = screen.getByRole("textbox", { name: "Gross total (€)" });
     expect(total).toHaveValue("120.00");
     await userEvent.clear(total);

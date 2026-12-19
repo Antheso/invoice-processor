@@ -6,11 +6,10 @@ import {
 } from "@invoice-processor/core";
 import { Alert, Box, Button, Grid, Stack, TextField, Typography } from "@mui/material";
 import { useState } from "react";
-import { HEADER_FIELDS, LINE_FIELDS } from "./fields.ts";
+import { HEADER_FIELDS, LINE_FIELDS, type FieldKind } from "./fields.ts";
 
 type HeaderKey = (typeof HEADER_FIELDS)[number]["key"];
 type LineKey = (typeof LINE_FIELDS)[number]["key"];
-type Kind = (typeof HEADER_FIELDS)[number]["kind"] | (typeof LINE_FIELDS)[number]["kind"];
 
 /** What the inputs hold: text, with money as euros ("121.00"). */
 type FormValues = { header: Record<HeaderKey, string>; lines: Array<Record<LineKey, string>> };
@@ -18,7 +17,7 @@ type FormValues = { header: Record<HeaderKey, string>; lines: Array<Record<LineK
 /** Cents as an input value: euros with two decimals, no symbol. */
 const eurosInput = (cents: number) => formatEuros(cents).replace(/\s*€$/, "");
 
-function toInput(kind: Kind, value: string | number | null): string {
+function toInput(kind: FieldKind, value: string | number | null): string {
   if (value === null) return "";
   return kind === "money" && typeof value === "number" ? eurosInput(value) : String(value);
 }
@@ -36,7 +35,7 @@ function toFormValues(fields: InvoiceFields): FormValues {
   return { header, lines };
 }
 
-const ERRORS: Record<Kind, string> = {
+const ERRORS: Record<FieldKind, string> = {
   text: "",
   date: "Enter a date.",
   money: "Enter an amount in euros, e.g. 12.34.",
@@ -47,7 +46,7 @@ const ERRORS: Record<Kind, string> = {
 type Parsed = { ok: true; value: string | number | null } | { ok: false };
 
 /** An input's value as stored; blank is `null` (missing), where that's allowed. */
-function parse(kind: Kind, input: string, required: boolean): Parsed {
+function parse(kind: FieldKind, input: string, required: boolean): Parsed {
   const text = input.trim();
   if (text === "") {
     // A line's description may be blank; its numbers may not.
@@ -96,7 +95,7 @@ function toBody(values: FormValues): EditFieldsBody | null {
 
 function FieldInput(props: {
   label: string;
-  kind: Kind;
+  kind: FieldKind;
   value: string;
   required: boolean;
   onChange: (value: string) => void;
