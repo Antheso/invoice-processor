@@ -21,7 +21,7 @@ Node 24 (`.nvmrc`), pnpm.
 | Command | What it does |
 |---|---|
 | `pnpm dev` | Server and web UI in watch mode |
-| `pnpm pipeline` | Process new PDFs in the inbox |
+| `pnpm run pipeline` | Process new PDFs in the inbox (`pnpm pipeline` is a pnpm built-in) |
 | `pnpm eval` | Run the extraction eval (needs `ANTHROPIC_API_KEY`) |
 | `pnpm test` | Unit, API and component tests |
 | `pnpm lint` / `pnpm typecheck` | ESLint / TypeScript |
