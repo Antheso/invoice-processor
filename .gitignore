@@ -3,3 +3,9 @@
 
 # Secrets (Claude API key)
 .env
+
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
