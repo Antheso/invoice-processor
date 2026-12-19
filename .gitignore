@@ -1,0 +1,5 @@
+# Local issue tickets (see .claude/skills/to-tickets)
+.scratch/
+
+# Secrets (Claude API key)
+.env
