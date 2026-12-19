@@ -11,8 +11,8 @@ A prototype of LLM-based invoice processing: PDFs are extracted by Claude, check
 - `packages/core`: schemas, money/date helpers, rules, extraction, SQLite store, pipeline. No HTTP, no React.
 - `apps/server`: Fastify: `/api`, `/mock-erp`, MCP server entry point (stdio).
 - `apps/web`: React + Vite + MUI review UI.
-- `data/`: committed sample PDFs and seeded suppliers; `data/inbox/` is the pipeline input.
-- `evals/`: expected values, scoring, saved results.
+- `data/`: committed sample PDFs (`data/samples/{dev,holdout}/`) and the seeded company and suppliers (`data/seed/`); `data/inbox/` is the pipeline input.
+- `evals/`: expected values (`evals/expected/{dev,holdout}.json`), scoring, saved results.
 
 ## Commands
 
