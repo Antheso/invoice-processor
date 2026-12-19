@@ -1,0 +1,237 @@
+[
+  {
+    "file": "inv-011.pdf",
+    "set": "holdout",
+    "fields": {
+      "supplierName": "UAB Vėjo logistika",
+      "supplierVatNumber": "LT1188990",
+      "buyerName": "UAB Saulėtekio prekyba",
+      "buyerVatNumber": "LT100009876512",
+      "invoiceNumber": "VL26-0104",
+      "issueDate": "2026-11-12",
+      "dueDate": "2026-12-12",
+      "currency": "EUR",
+      "lineItems": [
+        {
+          "description": "Loading work",
+          "quantity": 5,
+          "unitPrice": 2588,
+          "net": 12940,
+          "vatRate": 21,
+          "vatAmount": 2717
+        },
+        {
+          "description": "Cargo insurance",
+          "quantity": 2,
+          "unitPrice": 4069,
+          "net": 8138,
+          "vatRate": 21,
+          "vatAmount": 1709
+        },
+        {
+          "description": "Freight Vilnius–Kaunas",
+          "quantity": 198,
+          "unitPrice": 123,
+          "net": 24354,
+          "vatRate": 21,
+          "vatAmount": 5114
+        }
+      ],
+      "netTotal": 45432,
+      "vatTotal": 9540,
+      "grossTotal": 54972
+    },
+    "expectedFlags": [
+      "invalid_vat_format",
+      "unknown_supplier"
+    ]
+  },
+  {
+    "file": "inv-012.pdf",
+    "set": "holdout",
+    "fields": {
+      "supplierName": "Wisła Druk Sp. z o.o.",
+      "supplierVatNumber": "PL5213456789",
+      "buyerName": "UAB Saulėtekio prekyba",
+      "buyerVatNumber": "LT100009876512",
+      "invoiceNumber": "FV/2026/11/027",
+      "issueDate": "2026-11-16",
+      "dueDate": "2026-11-30",
+      "currency": "EUR",
+      "lineItems": [
+        {
+          "description": "Promotional stickers",
+          "quantity": 10,
+          "unitPrice": 2518,
+          "net": 25180,
+          "vatRate": 0,
+          "vatAmount": 0
+        },
+        {
+          "description": "A1 posters",
+          "quantity": 2,
+          "unitPrice": 639,
+          "net": 1278,
+          "vatRate": 0,
+          "vatAmount": 0
+        },
+        {
+          "description": "Exhibition stand",
+          "quantity": 6,
+          "unitPrice": 58231,
+          "net": 349386,
+          "vatRate": 0,
+          "vatAmount": 0
+        }
+      ],
+      "netTotal": 375844,
+      "vatTotal": 0,
+      "grossTotal": 375844
+    },
+    "expectedFlags": []
+  },
+  {
+    "file": "inv-013.pdf",
+    "set": "holdout",
+    "fields": {
+      "supplierName": "UAB Debesų sprendimai",
+      "supplierVatNumber": "LT100002233419",
+      "buyerName": "UAB Saulėtekio prekyba",
+      "buyerVatNumber": "LT100009876512",
+      "invoiceNumber": "DS-0057",
+      "issueDate": "2026-11-19",
+      "dueDate": "2026-12-03",
+      "currency": "EUR",
+      "lineItems": [
+        {
+          "description": "Serverių priežiūra",
+          "quantity": 16,
+          "unitPrice": 5998,
+          "net": 95968,
+          "vatRate": 21,
+          "vatAmount": 20153
+        },
+        {
+          "description": "Konsultacijos",
+          "quantity": 8,
+          "unitPrice": 8119,
+          "net": 64952,
+          "vatRate": 21,
+          "vatAmount": 13840
+        },
+        {
+          "description": "Programinės įrangos licencija",
+          "quantity": 1,
+          "unitPrice": 12519,
+          "net": 12519,
+          "vatRate": 21,
+          "vatAmount": 2629
+        }
+      ],
+      "netTotal": 173439,
+      "vatTotal": 36622,
+      "grossTotal": 210061
+    },
+    "expectedFlags": [
+      "totals_mismatch"
+    ]
+  },
+  {
+    "file": "inv-014.pdf",
+    "set": "holdout",
+    "fields": {
+      "supplierName": "UAB Kalnų energija",
+      "supplierVatNumber": "LT100007788115",
+      "buyerName": "UAB Saulėtekio prekyba",
+      "buyerVatNumber": "LT100009876512",
+      "invoiceNumber": "KE 1203",
+      "issueDate": "2026-12-01",
+      "dueDate": "2026-12-21",
+      "currency": "EUR",
+      "lineItems": [
+        {
+          "description": "Skaitiklio nuoma",
+          "quantity": 6,
+          "unitPrice": 544,
+          "net": 3264,
+          "vatRate": 21,
+          "vatAmount": 685
+        },
+        {
+          "description": "Elektros energija, gruodis",
+          "quantity": 3,
+          "unitPrice": 28824,
+          "net": 86472,
+          "vatRate": 21,
+          "vatAmount": 18159
+        },
+        {
+          "description": "Šildymo sistemos patikra",
+          "quantity": 18,
+          "unitPrice": 4840,
+          "net": 87120,
+          "vatRate": 21,
+          "vatAmount": 18295
+        }
+      ],
+      "netTotal": 176856,
+      "vatTotal": 37139,
+      "grossTotal": 213995
+    },
+    "expectedFlags": [
+      "unknown_supplier"
+    ]
+  },
+  {
+    "file": "inv-015.pdf",
+    "set": "holdout",
+    "fields": {
+      "supplierName": "UAB Ąžuolo spaustuvė",
+      "supplierVatNumber": "LT205566778",
+      "buyerName": "UAB Saulėtekio prekyba",
+      "buyerVatNumber": "LT100009876512",
+      "invoiceNumber": "AS-000342",
+      "issueDate": "2026-12-04",
+      "dueDate": "2026-12-25",
+      "currency": "EUR",
+      "lineItems": [
+        {
+          "description": "Vizitinės kortelės",
+          "quantity": 6,
+          "unitPrice": 2528,
+          "net": 15168,
+          "vatRate": 21,
+          "vatAmount": 3185
+        },
+        {
+          "description": "Maketavimas",
+          "quantity": 11,
+          "unitPrice": 4119,
+          "net": 45309,
+          "vatRate": 21,
+          "vatAmount": 9515
+        },
+        {
+          "description": "Lankstinukai A5",
+          "quantity": 785,
+          "unitPrice": 13,
+          "net": 10205,
+          "vatRate": 21,
+          "vatAmount": 2143
+        },
+        {
+          "description": "Katalogas (knyga)",
+          "quantity": 6,
+          "unitPrice": 952,
+          "net": 5712,
+          "vatRate": 9,
+          "vatAmount": 514
+        }
+      ],
+      "netTotal": 76394,
+      "vatTotal": 15357,
+      "grossTotal": 91751
+    },
+    "expectedFlags": []
+  }
+]
