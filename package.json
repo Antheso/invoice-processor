@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "pnpm --recursive --parallel dev",
     "test": "pnpm --recursive test",
+    "test:e2e": "pnpm --filter @invoice-processor/web test:e2e",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "pnpm --recursive typecheck",

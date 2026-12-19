@@ -14,3 +14,7 @@ coverage/
 data/inbox/
 data/*.db
 data/*.db-*
+
+# Playwright output
+test-results/
+playwright-report/
