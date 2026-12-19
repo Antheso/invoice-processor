@@ -1,0 +1,41 @@
+import { z } from "zod";
+
+/** Money in integer cents (e.g. 12.34 EUR is 1234). */
+export const CentsSchema = z.int();
+
+/** A calendar date as a `YYYY-MM-DD` string. */
+export const IsoDateSchema = z.iso.date();
+
+/** A VAT rate as a whole percentage (e.g. 21). */
+export const VatRateSchema = z.int().min(0).max(100);
+
+export const LineItemSchema = z.object({
+  description: z.string(),
+  quantity: z.number(),
+  unitPrice: CentsSchema,
+  net: CentsSchema,
+  vatRate: VatRateSchema,
+  vatAmount: CentsSchema,
+});
+export type LineItem = z.infer<typeof LineItemSchema>;
+
+/**
+ * The normalized fields of an invoice, as read from the document: money in
+ * cents, dates as `YYYY-MM-DD`. A field the document doesn't show is `null`;
+ * the validation rules decide whether that is a problem.
+ */
+export const InvoiceFieldsSchema = z.object({
+  supplierName: z.string().nullable(),
+  supplierVatNumber: z.string().nullable(),
+  buyerName: z.string().nullable(),
+  buyerVatNumber: z.string().nullable(),
+  invoiceNumber: z.string().nullable(),
+  issueDate: IsoDateSchema.nullable(),
+  dueDate: IsoDateSchema.nullable(),
+  currency: z.string().nullable(),
+  lineItems: z.array(LineItemSchema),
+  netTotal: CentsSchema.nullable(),
+  vatTotal: CentsSchema.nullable(),
+  grossTotal: CentsSchema.nullable(),
+});
+export type InvoiceFields = z.infer<typeof InvoiceFieldsSchema>;
