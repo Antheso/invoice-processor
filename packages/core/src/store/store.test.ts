@@ -1,0 +1,184 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import type { InvoiceFields } from "../invoice.ts";
+import { openStore, type NewInvoice, type Store } from "./index.ts";
+
+const companyA = { id: "company-a", name: "UAB A", vatNumber: "LT100000000011" };
+const companyB = { id: "company-b", name: "UAB B", vatNumber: "LT100000000022" };
+
+const fields: InvoiceFields = {
+  supplierName: "UAB Supplier",
+  supplierVatNumber: "LT123456715",
+  buyerName: "UAB A",
+  buyerVatNumber: "LT100000000011",
+  invoiceNumber: "INV-1",
+  issueDate: "2026-01-15",
+  dueDate: null,
+  currency: "EUR",
+  lineItems: [
+    {
+      description: "Desk",
+      quantity: 1,
+      unitPrice: 10000,
+      net: 10000,
+      vatRate: 21,
+      vatAmount: 2100,
+    },
+  ],
+  netTotal: 10000,
+  vatTotal: 2100,
+  grossTotal: 12100,
+};
+
+const extraction = {
+  rawOutput: '{"invoiceNumber":"INV-1"}',
+  metadata: { model: "claude-test", promptVersion: "1", timestamp: "2026-01-20T10:00:00.000Z" },
+};
+
+function newInvoice(overrides: Partial<NewInvoice> = {}): NewInvoice {
+  return {
+    fileName: "inv-001.pdf",
+    sha256: "a".repeat(64),
+    fields,
+    status: "ready",
+    flags: [],
+    extraction,
+    ...overrides,
+  };
+}
+
+let store: Store;
+let dir: string | undefined;
+afterEach(() => {
+  store?.close();
+  if (dir) rmSync(dir, { recursive: true, force: true });
+  dir = undefined;
+});
+
+describe("store", () => {
+  it("keeps one company's invoices invisible to another", () => {
+    store = openStore(":memory:");
+    store.saveCompany(companyA);
+    store.saveCompany(companyB);
+    const saved = store.insertInvoice(companyA.id, newInvoice());
+
+    expect(store.listInvoices(companyA.id)).toEqual([saved]);
+    expect(store.listInvoices(companyB.id)).toEqual([]);
+    expect(store.getInvoice(companyB.id, saved.id)).toBeNull();
+    expect(store.getExtraction(companyB.id, saved.id)).toBeNull();
+    expect(store.hasProcessedHash(companyB.id, saved.sha256)).toBe(false);
+  });
+
+  it("keeps one company's suppliers invisible to another", () => {
+    store = openStore(":memory:");
+    store.saveCompany(companyA);
+    store.saveCompany(companyB);
+    const supplier = {
+      id: "supplier-1",
+      companyId: companyA.id,
+      name: "UAB Supplier",
+      vatNumber: "LT123456715",
+      country: "LT",
+      address: "Vilnius",
+    };
+    store.saveSuppliers(companyA.id, [supplier]);
+
+    expect(store.listSuppliers(companyA.id)).toEqual([supplier]);
+    expect(store.listSuppliers(companyB.id)).toEqual([]);
+    expect(store.getCompany(companyA.id)).toEqual(companyA);
+  });
+
+  it("refuses to save a supplier under another company", () => {
+    store = openStore(":memory:");
+    store.saveCompany(companyA);
+    store.saveCompany(companyB);
+    const supplier = {
+      id: "supplier-1",
+      companyId: companyB.id,
+      name: "UAB Supplier",
+      vatNumber: "LT123456715",
+      country: "LT",
+      address: "Vilnius",
+    };
+    expect(() => store.saveSuppliers(companyA.id, [supplier])).toThrow(/company/);
+  });
+
+  it("stores the invoice fields, flags and status, and the original extraction separately", () => {
+    store = openStore(":memory:");
+    store.saveCompany(companyA);
+    const flags = [
+      { code: "missing_required_field" as const, severity: "hard" as const, reason: "Missing x." },
+    ];
+    const saved = store.insertInvoice(
+      companyA.id,
+      newInvoice({ status: "flagged", flags, fields: { ...fields, invoiceNumber: null } }),
+    );
+
+    expect(store.getInvoice(companyA.id, saved.id)).toEqual({
+      id: saved.id,
+      companyId: companyA.id,
+      fileName: "inv-001.pdf",
+      sha256: "a".repeat(64),
+      fields: { ...fields, invoiceNumber: null },
+      status: "flagged",
+      flags,
+      createdAt: expect.any(String),
+    });
+    expect(store.getExtraction(companyA.id, saved.id)).toEqual(extraction);
+  });
+
+  it("stores an invoice whose extraction failed without fields", () => {
+    store = openStore(":memory:");
+    store.saveCompany(companyA);
+    const flag = { code: "extraction_failed" as const, severity: "hard" as const, reason: "API" };
+    const saved = store.insertInvoice(
+      companyA.id,
+      newInvoice({
+        fields: null,
+        status: "flagged",
+        flags: [flag],
+        extraction: { ...extraction, rawOutput: null },
+      }),
+    );
+    expect(store.getInvoice(companyA.id, saved.id)?.fields).toBeNull();
+    expect(store.getExtraction(companyA.id, saved.id)?.rawOutput).toBeNull();
+  });
+
+  it("knows which file hashes were processed for a company and rejects repeats", () => {
+    store = openStore(":memory:");
+    store.saveCompany(companyA);
+    store.saveCompany(companyB);
+    expect(store.hasProcessedHash(companyA.id, "a".repeat(64))).toBe(false);
+    store.insertInvoice(companyA.id, newInvoice());
+
+    expect(store.hasProcessedHash(companyA.id, "a".repeat(64))).toBe(true);
+    expect(() => store.insertInvoice(companyA.id, newInvoice())).toThrow();
+    // The same file may still be processed for another company.
+    expect(() => store.insertInvoice(companyB.id, newInvoice())).not.toThrow();
+  });
+
+  it("lists invoices in insertion order", () => {
+    store = openStore(":memory:");
+    store.saveCompany(companyA);
+    store.insertInvoice(companyA.id, newInvoice({ fileName: "b.pdf", sha256: "b".repeat(64) }));
+    store.insertInvoice(companyA.id, newInvoice({ fileName: "a.pdf", sha256: "c".repeat(64) }));
+    expect(store.listInvoices(companyA.id).map((invoice) => invoice.fileName)).toEqual([
+      "b.pdf",
+      "a.pdf",
+    ]);
+  });
+
+  it("persists to a file and reopens with the same data", () => {
+    dir = mkdtempSync(path.join(tmpdir(), "store-"));
+    const file = path.join(dir, "test.db");
+    store = openStore(file);
+    store.saveCompany(companyA);
+    const saved = store.insertInvoice(companyA.id, newInvoice());
+    store.close();
+
+    store = openStore(file);
+    expect(store.listInvoices(companyA.id)).toEqual([saved]);
+  });
+});
