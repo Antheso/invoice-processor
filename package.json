@@ -13,10 +13,10 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "pnpm --recursive typecheck",
-    "pipeline": "echo 'pipeline: not implemented yet' && exit 1",
+    "pipeline": "pnpm --filter @invoice-processor/core run pipeline",
     "eval": "echo 'eval: not implemented yet' && exit 1",
     "extract": "pnpm --filter @invoice-processor/core extract",
-    "reset": "echo 'reset: not implemented yet' && exit 1",
+    "reset": "pnpm --filter @invoice-processor/core run reset",
     "generate-samples": "pnpm --filter @invoice-processor/core generate-samples"
   },
   "devDependencies": {

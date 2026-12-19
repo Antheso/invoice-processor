@@ -59,7 +59,7 @@ Requires Node.js 24 (see `.nvmrc`) and pnpm.
 
 ```bash
 pnpm install
-cp .env.example .env        # add your ANTHROPIC_API_KEY (not needed yet)
+cp .env.example .env        # add your ANTHROPIC_API_KEY (needed for extract and pipeline)
 pnpm dev                    # API on http://127.0.0.1:3000, review UI on http://localhost:5173
 ```
 
@@ -77,13 +77,15 @@ pnpm test
 | `pnpm test` | Unit, API and component tests |
 | `pnpm lint` / `pnpm typecheck` | ESLint and Prettier / TypeScript |
 | `pnpm format` | Format the code with Prettier |
-| `pnpm run pipeline` | Process new PDFs in `data/inbox/` (already-processed files are skipped) |
+| `pnpm run pipeline` | Process new PDFs in `data/inbox/` and print a summary (already-processed files are skipped; needs `ANTHROPIC_API_KEY`) |
 | `pnpm eval` | Score extraction against the expected values (dev and holdout) |
 | `pnpm run extract <pdf>` | Extract one invoice PDF with Claude and print the result (needs `ANTHROPIC_API_KEY`) |
-| `pnpm reset` | Clear the database and refill the inbox |
+| `pnpm run reset` | Clear the database, re-seed the company and suppliers, and refill the inbox from all samples |
 | `pnpm generate-samples` | Regenerate the sample invoices |
 
-`pipeline`, `eval` and `reset` are placeholders for now: they print "not implemented yet" and exit with an error until their features land. Use `pnpm run pipeline`, because `pnpm pipeline` is a built-in pnpm command.
+`eval` is a placeholder for now: it prints "not implemented yet" and exits with an error until its feature lands. Use `pnpm run pipeline`, because `pnpm pipeline` is a built-in pnpm command.
+
+A demo run: `pnpm run reset`, then `pnpm run pipeline`. The database is `data/invoice-processor.db` and the inbox `data/inbox/` (both git-ignored); set `DATABASE_PATH` or `INBOX_DIR` in `.env` to use others. Until posting lands, invoices without flags stay in the interim `ready` status ("ready to post").
 
 All sample data is generated and fake. `pnpm generate-samples` (seeded, reproducible) writes:
 

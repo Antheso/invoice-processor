@@ -9,3 +9,8 @@ node_modules/
 dist/
 coverage/
 *.tsbuildinfo
+
+# Pipeline input (refilled by `pnpm run reset`) and the SQLite database
+data/inbox/
+data/*.db
+data/*.db-*
