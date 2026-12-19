@@ -14,3 +14,14 @@ export const FlagCodeSchema = z.enum([
   "unknown_supplier",
 ]);
 export type FlagCode = z.infer<typeof FlagCodeSchema>;
+
+export const FlagSeveritySchema = z.enum(["hard", "soft"]);
+export type FlagSeverity = z.infer<typeof FlagSeveritySchema>;
+
+/** A flag raised on an invoice: a code, its severity and a reason for humans. */
+export const FlagSchema = z.object({
+  code: FlagCodeSchema,
+  severity: FlagSeveritySchema,
+  reason: z.string(),
+});
+export type Flag = z.infer<typeof FlagSchema>;
