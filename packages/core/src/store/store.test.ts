@@ -3,7 +3,9 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { InvoiceFields } from "../invoice.ts";
+import { DatabaseSync } from "node:sqlite";
 import { openStore, type NewInvoice, type Store } from "./index.ts";
+import { MIGRATIONS } from "./migrations.ts";
 
 const companyA = { id: "company-a", name: "UAB A", vatNumber: "LT100000000011" };
 const companyB = { id: "company-b", name: "UAB B", vatNumber: "LT100000000022" };
@@ -180,5 +182,36 @@ describe("store", () => {
 
     store = openStore(file);
     expect(store.listInvoices(companyA.id)).toEqual([saved]);
+  });
+
+  it("flags an invoice left `ready` by an older version for review, as not posted", () => {
+    dir = mkdtempSync(path.join(tmpdir(), "store-"));
+    const file = path.join(dir, "old.db");
+    const old = new DatabaseSync(file);
+    old.exec(MIGRATIONS[0]!);
+    old.exec("PRAGMA user_version = 1");
+    old
+      .prepare("INSERT INTO companies VALUES (?, ?, ?)")
+      .run(companyA.id, "UAB A", companyA.vatNumber);
+    old
+      .prepare(
+        `INSERT INTO invoices (companyId, id, fileName, sha256, fields, status, flags, createdAt)
+         VALUES (?, 'old-1', 'inv-001.pdf', ?, ?, 'ready', '[]', '2026-01-20T10:00:00.000Z')`,
+      )
+      .run(companyA.id, "a".repeat(64), JSON.stringify(fields));
+    old.close();
+
+    store = openStore(file);
+
+    expect(store.getInvoice(companyA.id, "old-1")).toMatchObject({
+      status: "flagged",
+      flags: [
+        {
+          code: "posting_failed",
+          severity: "hard",
+          reason: "Not posted: processed before posting existed. Approve it to post it.",
+        },
+      ],
+    });
   });
 });

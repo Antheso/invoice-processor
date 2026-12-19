@@ -8,7 +8,7 @@ import { z } from "zod";
 import type { Supplier } from "./company.ts";
 import type { Flag } from "./flags.ts";
 import { CentsSchema, type InvoiceFields } from "./invoice.ts";
-import { normalizeVatNumber } from "./rules/vat-number.ts";
+import { findSupplierByVat, normalizeVatNumber } from "./rules/vat-number.ts";
 
 /** What is sent to the ERP for one invoice. */
 export const NewLedgerEntrySchema = z.object({
@@ -71,24 +71,19 @@ export async function postInvoice(
   const { fields } = invoice;
   const { invoiceNumber, netTotal, vatTotal, grossTotal } = fields;
   if (!invoiceNumber?.trim() || netTotal === null || vatTotal === null || grossTotal === null) {
-    const missing = (
-      [
-        [!invoiceNumber?.trim(), "invoice number"],
-        [netTotal === null, "net total"],
-        [vatTotal === null, "VAT total"],
-        [grossTotal === null, "gross total"],
-      ] as const
-    )
-      .filter(([isMissing]) => isMissing)
-      .map(([, label]) => label);
+    const missing = Object.entries({
+      "invoice number": invoiceNumber?.trim() || null,
+      "net total": netTotal,
+      "VAT total": vatTotal,
+      "gross total": grossTotal,
+    })
+      .filter(([, value]) => value === null)
+      .map(([label]) => label);
     return postingFailed(`Not posted: the invoice has no ${missing.join(", ")}.`);
   }
 
   const vat = normalizeVatNumber(fields.supplierVatNumber);
-  const supplier = suppliers.find(
-    (s) =>
-      s.companyId === invoice.companyId && vat !== null && normalizeVatNumber(s.vatNumber) === vat,
-  );
+  const supplier = findSupplierByVat(suppliers, vat);
   let result: PostingResult;
   try {
     result = await client.postEntry(invoice.companyId, {

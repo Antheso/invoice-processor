@@ -1,5 +1,5 @@
 import type { Rule } from "./index.ts";
-import { normalizeVatNumber } from "./vat-number.ts";
+import { findSupplierByVat, normalizeVatNumber } from "./vat-number.ts";
 
 /** Digits allowed after each known country prefix. */
 const DIGIT_COUNTS: Record<string, readonly number[]> = {
@@ -60,11 +60,8 @@ export const invalidVatFormat: Rule = (fields) => {
  */
 export const unknownSupplier: Rule = (fields, { company, suppliers }) => {
   const vat = normalizeVatNumber(fields.supplierVatNumber);
-  const known = suppliers.some(
-    (supplier) =>
-      supplier.companyId === company.id && normalizeVatNumber(supplier.vatNumber) === vat,
-  );
-  if (vat !== null && known) return [];
+  const ownSuppliers = suppliers.filter((supplier) => supplier.companyId === company.id);
+  if (findSupplierByVat(ownSuppliers, vat)) return [];
   return [
     {
       code: "unknown_supplier",

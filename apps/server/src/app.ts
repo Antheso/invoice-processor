@@ -1,4 +1,4 @@
-import Fastify, { type FastifyError, type FastifyInstance } from "fastify";
+import Fastify, { type FastifyInstance } from "fastify";
 import { appName, type AccountingClient, type Extractor } from "@invoice-processor/core";
 import type { Store } from "@invoice-processor/core/store";
 import { companyScope } from "./api/company-scope.ts";
@@ -32,11 +32,14 @@ export type AppDeps = {
 
 /** Sends errors as `{ error }`; client errors keep their message, others don't leak details. */
 function sendJsonError(instance: FastifyInstance): void {
-  instance.setErrorHandler((error: FastifyError | Error, request, reply) => {
+  instance.setErrorHandler((error: unknown, request, reply) => {
     request.log.error(error);
     const statusCode =
-      "statusCode" in error && typeof error.statusCode === "number" ? error.statusCode : 500;
-    const message = statusCode < 500 ? error.message : "Internal server error";
+      error instanceof Error && "statusCode" in error && typeof error.statusCode === "number"
+        ? error.statusCode
+        : 500;
+    const message =
+      statusCode < 500 && error instanceof Error ? error.message : "Internal server error";
     reply.status(statusCode).send({ error: message });
   });
 }

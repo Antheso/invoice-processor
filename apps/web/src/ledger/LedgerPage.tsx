@@ -3,14 +3,18 @@ import { Alert, Box, Button, Stack, Typography } from "@mui/material";
 import { DataGrid, type GridColDef } from "@mui/x-data-grid";
 import { useLedger } from "../api/useLedger.ts";
 
-const euros = (value: number) => formatEuros(value);
-
 const columns: GridColDef<LedgerEntry>[] = [
   { field: "supplierName", headerName: "Supplier", flex: 1.5, minWidth: 180 },
   { field: "invoiceNumber", headerName: "Invoice number", flex: 1, minWidth: 140 },
-  { field: "netTotal", headerName: "Net", type: "number", width: 130, valueFormatter: euros },
-  { field: "vatTotal", headerName: "VAT", type: "number", width: 130, valueFormatter: euros },
-  { field: "grossTotal", headerName: "Gross", type: "number", width: 130, valueFormatter: euros },
+  { field: "netTotal", headerName: "Net", type: "number", width: 130, valueFormatter: formatEuros },
+  { field: "vatTotal", headerName: "VAT", type: "number", width: 130, valueFormatter: formatEuros },
+  {
+    field: "grossTotal",
+    headerName: "Gross",
+    type: "number",
+    width: 130,
+    valueFormatter: formatEuros,
+  },
   {
     field: "postedAt",
     headerName: "Posted at",
