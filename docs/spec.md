@@ -127,7 +127,7 @@ Statuses:
 
 - `pnpm run pipeline` processes every PDF in the input folder (`data/inbox/` by default) whose SHA-256 hash hasn't been processed yet. Running it twice creates no duplicates. (`pnpm run`, because `pnpm pipeline` is a pnpm built-in.)
 - The UI has a "Run pipeline" button that calls the same code via `POST /api/pipeline/run`.
-- `pnpm run reset` clears the database and refills the inbox from the sample set, for a clean demo run.
+- `pnpm run reset` clears the database, re-seeds the company and suppliers, and refills the inbox from the full sample set (dev and holdout), for a clean demo run.
 
 ## Mock ERP
 

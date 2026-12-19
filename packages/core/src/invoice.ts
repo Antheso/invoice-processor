@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { FlagSchema } from "./flags.ts";
 
 /** Money in integer cents (e.g. 12.34 EUR is 1234). */
 export const CentsSchema = z.int();
@@ -47,3 +48,19 @@ export type InvoiceFields = z.infer<typeof InvoiceFieldsSchema>;
  */
 export const InvoiceStatusSchema = z.enum(["ready", "posted", "flagged", "rejected"]);
 export type InvoiceStatus = z.infer<typeof InvoiceStatusSchema>;
+
+/** A stored invoice. */
+export const InvoiceSchema = z.object({
+  id: z.string(),
+  companyId: z.string(),
+  fileName: z.string(),
+  /** SHA-256 of the PDF bytes, hex. */
+  sha256: z.string(),
+  /** The normalized fields; `null` when extraction failed. */
+  fields: InvoiceFieldsSchema.nullable(),
+  status: InvoiceStatusSchema,
+  flags: z.array(FlagSchema),
+  /** When the pipeline stored it, as an ISO 8601 timestamp. */
+  createdAt: z.iso.datetime(),
+});
+export type Invoice = z.infer<typeof InvoiceSchema>;

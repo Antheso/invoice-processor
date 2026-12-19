@@ -27,7 +27,6 @@ const MIGRATIONS: readonly string[] = [
   CREATE TABLE invoices (
     companyId TEXT NOT NULL REFERENCES companies (companyId),
     id TEXT PRIMARY KEY,
-    seq INTEGER NOT NULL UNIQUE,
     fileName TEXT NOT NULL,
     sha256 TEXT NOT NULL,
     -- Normalized fields as JSON; NULL when extraction failed.
@@ -36,7 +35,8 @@ const MIGRATIONS: readonly string[] = [
     -- Flags as a JSON array of { code, severity, reason }.
     flags TEXT NOT NULL,
     createdAt TEXT NOT NULL,
-    UNIQUE (companyId, sha256)
+    UNIQUE (companyId, sha256),
+    UNIQUE (companyId, id)
   );
 
   -- The original extraction, kept apart from the (editable) invoice fields.
@@ -48,7 +48,7 @@ const MIGRATIONS: readonly string[] = [
     promptVersion TEXT NOT NULL,
     timestamp TEXT NOT NULL,
     PRIMARY KEY (companyId, invoiceId),
-    FOREIGN KEY (invoiceId) REFERENCES invoices (id)
+    FOREIGN KEY (companyId, invoiceId) REFERENCES invoices (companyId, id)
   );
 
   CREATE TRIGGER extractions_never_updated BEFORE UPDATE ON extractions
@@ -58,18 +58,26 @@ const MIGRATIONS: readonly string[] = [
   `,
 ];
 
+/** Runs `work` in a transaction, rolling back if it throws. */
+export function inTransaction<T>(db: DatabaseSync, work: () => T): T {
+  db.exec("BEGIN");
+  try {
+    const result = work();
+    db.exec("COMMIT");
+    return result;
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
+}
+
 /** Brings the database's schema up to date. */
 export function migrate(db: DatabaseSync): void {
   const row = db.prepare("PRAGMA user_version").get() as { user_version: number };
   for (let version = row.user_version; version < MIGRATIONS.length; version++) {
-    db.exec("BEGIN");
-    try {
+    inTransaction(db, () => {
       db.exec(MIGRATIONS[version]!);
       db.exec(`PRAGMA user_version = ${version + 1}`);
-      db.exec("COMMIT");
-    } catch (error) {
-      db.exec("ROLLBACK");
-      throw error;
-    }
+    });
   }
 }

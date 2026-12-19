@@ -1,7 +1,6 @@
 import type { Company, Supplier } from "../company.ts";
 import type { Flag } from "../flags.ts";
-import type { InvoiceFields } from "../invoice.ts";
-import type { Invoice } from "../store/index.ts";
+import type { Invoice, InvoiceFields } from "../invoice.ts";
 import { missingRequiredField } from "./missing-required-field.ts";
 
 /** What a rule may look at besides the invoice itself. */
@@ -18,7 +17,7 @@ export type RuleContext = {
  */
 export type Rule = (fields: InvoiceFields, context: RuleContext) => Flag[];
 
-/** Every rule, in the order their flags are reported. */
+/** Every rule, in the order their flags are reported. Ticket 06 adds the rest here. */
 export const rules: readonly Rule[] = [missingRequiredField];
 
 /** Runs the rules over an extracted invoice and collects their flags. */

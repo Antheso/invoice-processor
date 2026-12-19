@@ -66,10 +66,10 @@ describe("resetDemo", () => {
   it("clears the database, seeds the company and suppliers, and refills the inbox", async () => {
     mkdirSync(config.inboxDir);
     writeFileSync(path.join(config.inboxDir, "old.pdf"), "%PDF-old");
-    await resetDemo(config);
+    resetDemo(config);
     await runPipelineCommand(config, failingExtractor);
 
-    await resetDemo(config);
+    resetDemo(config);
 
     expect(readdirSync(config.inboxDir).sort()).toEqual([
       "inv-001.pdf",
@@ -89,7 +89,7 @@ describe("resetDemo", () => {
 
 describe("runPipelineCommand", () => {
   it("processes the inbox for the seeded company, then skips it on a second run", async () => {
-    await resetDemo(config);
+    resetDemo(config);
 
     const first = await runPipelineCommand(config, failingExtractor);
     const second = await runPipelineCommand(config, failingExtractor);

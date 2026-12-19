@@ -10,6 +10,6 @@ const envFile = fileURLToPath(new URL("../../../.env", import.meta.url));
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 const config = loadConfig();
-const { inboxFiles } = await resetDemo(config);
+const { inboxFiles } = resetDemo(config);
 console.log(`Database cleared and seeded: ${config.databasePath}`);
 console.log(`Inbox refilled with ${inboxFiles} sample PDFs: ${config.inboxDir}`);

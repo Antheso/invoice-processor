@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -183,6 +183,18 @@ describe("runPipeline", () => {
     expect(summary.skipped).toEqual([{ fileName: "inv-001.pdf", reason: "already_processed" }]);
   });
 
+  it("skips a file it can't read and still processes the rest", async () => {
+    addPdf("inv-001.pdf", "one");
+    addPdf("inv-002.pdf", "two");
+    chmodSync(path.join(inboxDir, "inv-001.pdf"), 0o000);
+    const { extractor } = stubExtractor({ two: success("INV-2") });
+
+    const summary = await runPipeline({ store, extractor, companyId: company.id, inboxDir });
+
+    expect(summary.skipped).toEqual([{ fileName: "inv-001.pdf", reason: "unreadable" }]);
+    expect(summary.processed.map((file) => file.fileName)).toEqual(["inv-002.pdf"]);
+  });
+
   it("stores invoices in file-name order even when extractions finish out of order", async () => {
     for (const n of ["3", "1", "2"]) addPdf(`inv-00${n}.pdf`, n);
     const { extractor } = stubExtractor(
@@ -261,13 +273,17 @@ describe("formatSummary", () => {
           ],
         },
       ],
-      skipped: [{ fileName: "inv-003.pdf", reason: "already_processed" }],
+      skipped: [
+        { fileName: "inv-003.pdf", reason: "already_processed" },
+        { fileName: "inv-004.pdf", reason: "unreadable" },
+      ],
     });
 
     expect(text).toBe(
       [
         "Processed: 2",
-        "Skipped (already processed): 1",
+        "Skipped: 2",
+        "  inv-004.pdf: unreadable",
         "Ready to post: 1",
         "  inv-001.pdf",
         "Flagged: 1",

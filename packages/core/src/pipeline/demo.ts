@@ -65,7 +65,7 @@ function seedStore(store: Store, seed: Seed): void {
  * inbox with every sample PDF (dev and holdout). Other files in the inbox are
  * left alone.
  */
-export async function resetDemo(config: Config): Promise<{ inboxFiles: number }> {
+export function resetDemo(config: Config): { inboxFiles: number } {
   for (const suffix of ["", "-wal", "-shm", "-journal"]) {
     rmSync(config.databasePath + suffix, { force: true });
   }

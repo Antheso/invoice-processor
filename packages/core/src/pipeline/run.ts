@@ -30,7 +30,12 @@ export type ProcessedFile = {
   flags: Flag[];
 };
 
-export type SkippedFile = { fileName: string; reason: "already_processed" };
+/**
+ * A file the run left alone: its content was already processed for the
+ * company (in an earlier run or earlier in this one), or it couldn't be read
+ * as a regular file in the inbox (e.g. replaced by a symlink after listing).
+ */
+export type SkippedFile = { fileName: string; reason: "already_processed" | "unreadable" };
 
 export type PipelineSummary = { processed: ProcessedFile[]; skipped: SkippedFile[] };
 
@@ -101,7 +106,13 @@ export async function runPipeline(options: PipelineOptions): Promise<PipelineSum
   const toProcess: Array<{ fileName: string; sha256: string; pdf: Uint8Array }> = [];
   const seen = new Set<string>();
   for (const fileName of listInboxPdfs(inboxDir)) {
-    const pdf = readInboxPdf(inboxDir, fileName);
+    let pdf: Uint8Array;
+    try {
+      pdf = readInboxPdf(inboxDir, fileName);
+    } catch {
+      skipped.push({ fileName, reason: "unreadable" });
+      continue;
+    }
     const sha256 = createHash("sha256").update(pdf).digest("hex");
     if (seen.has(sha256) || store.hasProcessedHash(companyId, sha256)) {
       skipped.push({ fileName, reason: "already_processed" });
@@ -146,7 +157,10 @@ export function formatSummary(summary: PipelineSummary): string {
   const flagged = summary.processed.filter((file) => file.status === "flagged");
   return [
     `Processed: ${summary.processed.length}`,
-    `Skipped (already processed): ${summary.skipped.length}`,
+    `Skipped: ${summary.skipped.length}`,
+    ...summary.skipped
+      .filter((file) => file.reason !== "already_processed")
+      .map((file) => `  ${file.fileName}: ${file.reason}`),
     `Ready to post: ${ready.length}`,
     ...ready.map((file) => `  ${file.fileName}`),
     `Flagged: ${flagged.length}`,

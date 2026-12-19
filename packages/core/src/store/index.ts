@@ -3,25 +3,10 @@ import { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 import { CompanySchema, SupplierSchema, type Company, type Supplier } from "../company.ts";
 import { ExtractionMetadataSchema } from "../extraction/extractor.ts";
-import { FlagSchema } from "../flags.ts";
-import { InvoiceFieldsSchema, InvoiceStatusSchema } from "../invoice.ts";
-import { migrate } from "./migrations.ts";
+import { InvoiceSchema, type Invoice } from "../invoice.ts";
+import { inTransaction, migrate } from "./migrations.ts";
 
-/** A stored invoice. */
-export const InvoiceSchema = z.object({
-  id: z.string(),
-  companyId: z.string(),
-  fileName: z.string(),
-  /** SHA-256 of the PDF bytes, hex. */
-  sha256: z.string(),
-  /** The normalized fields; `null` when extraction failed. */
-  fields: InvoiceFieldsSchema.nullable(),
-  status: InvoiceStatusSchema,
-  flags: z.array(FlagSchema),
-  /** When the pipeline stored it, as an ISO 8601 timestamp. */
-  createdAt: z.iso.datetime(),
-});
-export type Invoice = z.infer<typeof InvoiceSchema>;
+export { InvoiceSchema, type Invoice } from "../invoice.ts";
 
 /** The original extraction of an invoice, as the extractor returned it. */
 export const StoredExtractionSchema = z.object({
@@ -78,17 +63,7 @@ export function openStore(location: string): Store {
   db.exec("PRAGMA foreign_keys = ON");
   migrate(db);
 
-  const transaction = <T>(work: () => T): T => {
-    db.exec("BEGIN");
-    try {
-      const result = work();
-      db.exec("COMMIT");
-      return result;
-    } catch (error) {
-      db.exec("ROLLBACK");
-      throw error;
-    }
-  };
+  const transaction = <T>(work: () => T): T => inTransaction(db, work);
 
   return {
     saveCompany(company) {
@@ -152,10 +127,7 @@ export function openStore(location: string): Store {
       });
       const original = StoredExtractionSchema.parse(extraction);
       transaction(() => {
-        db.prepare(
-          `INSERT INTO invoices (${INVOICE_COLUMNS}, seq)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(seq), 0) + 1 FROM invoices))`,
-        ).run(
+        db.prepare(`INSERT INTO invoices (${INVOICE_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(
           companyId,
           stored.id,
           stored.fileName,
@@ -189,7 +161,7 @@ export function openStore(location: string): Store {
 
     listInvoices(companyId) {
       return db
-        .prepare(`SELECT ${INVOICE_COLUMNS} FROM invoices WHERE companyId = ? ORDER BY seq`)
+        .prepare(`SELECT ${INVOICE_COLUMNS} FROM invoices WHERE companyId = ? ORDER BY rowid`)
         .all(companyId)
         .map(toInvoice);
     },
