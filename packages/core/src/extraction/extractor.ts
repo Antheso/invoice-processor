@@ -11,6 +11,13 @@ export const ExtractionMetadataSchema = z.object({
 });
 export type ExtractionMetadata = z.infer<typeof ExtractionMetadataSchema>;
 
+/** The original extraction of an invoice, as the extractor returned it; never overwritten. */
+export const StoredExtractionSchema = z.object({
+  rawOutput: z.string().nullable(),
+  metadata: ExtractionMetadataSchema,
+});
+export type StoredExtraction = z.infer<typeof StoredExtractionSchema>;
+
 export const ExtractionSuccessSchema = z.object({
   ok: z.literal(true),
   /** The normalized fields: money in cents, dates as `YYYY-MM-DD`. */

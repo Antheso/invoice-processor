@@ -68,6 +68,31 @@ export const MIGRATIONS: readonly string[] = [
         'reason', 'Not posted: processed before posting existed. Approve it to post it.'))
   WHERE status = 'ready';
   `,
+  // The review history: append-only, one row per reviewer action. \`event\`
+  // holds the action as JSON without its timestamp (see ReviewEventSchema),
+  // so new kinds of actions (e.g. field corrections) need no migration.
+  `
+  CREATE TABLE review_events (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    companyId TEXT NOT NULL,
+    invoiceId TEXT NOT NULL,
+    at TEXT NOT NULL,
+    event TEXT NOT NULL,
+    FOREIGN KEY (companyId, invoiceId) REFERENCES invoices (companyId, id)
+  );
+
+  CREATE INDEX review_events_by_invoice ON review_events (companyId, invoiceId);
+
+  CREATE TRIGGER review_events_never_updated BEFORE UPDATE ON review_events
+  BEGIN
+    SELECT RAISE(ABORT, 'review events are append-only');
+  END;
+
+  CREATE TRIGGER review_events_never_deleted BEFORE DELETE ON review_events
+  BEGIN
+    SELECT RAISE(ABORT, 'review events are append-only');
+  END;
+  `,
 ];
 
 /** Runs `work` in a transaction, rolling back if it throws. */
