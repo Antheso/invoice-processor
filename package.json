@@ -13,7 +13,7 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "pnpm --recursive typecheck",
-    "pipeline": "pnpm --filter @invoice-processor/core run pipeline",
+    "pipeline": "pnpm --filter @invoice-processor/server run pipeline",
     "eval": "echo 'eval: not implemented yet' && exit 1",
     "extract": "pnpm --filter @invoice-processor/core extract",
     "reset": "pnpm --filter @invoice-processor/core run reset",

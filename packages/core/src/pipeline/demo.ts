@@ -7,6 +7,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
+import type { AccountingClient } from "../accounting.ts";
 import { CompanySchema, SupplierSchema, type Company, type Supplier } from "../company.ts";
 import type { Extractor } from "../extraction/extractor.ts";
 import { openStore, type Store } from "../store/index.ts";
@@ -27,12 +28,18 @@ export type Config = {
   seedDir: string;
   /** Holds the `dev` and `holdout` sample PDFs. */
   samplesDir: string;
+  /** The mock ERP's routes, where invoices are posted. */
+  erpBaseUrl: string;
 };
+
+/** The mock ERP of the server that `pnpm dev` starts. */
+export const DEFAULT_ERP_BASE_URL = "http://127.0.0.1:3000/mock-erp";
 
 /**
  * Reads the configuration from the environment: `DATABASE_PATH` (default
- * `data/invoice-processor.db`) and `INBOX_DIR` (default `data/inbox`).
- * Relative paths are resolved against the repository root.
+ * `data/invoice-processor.db`), `INBOX_DIR` (default `data/inbox`) and
+ * `ERP_BASE_URL` (default: the local server's mock ERP). Relative paths are
+ * resolved against the repository root.
  */
 export function loadConfig(env: Record<string, string | undefined> = process.env): Config {
   const fromRoot = (value: string) => path.resolve(REPO_ROOT, value);
@@ -41,6 +48,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     inboxDir: fromRoot(env.INBOX_DIR || "data/inbox"),
     seedDir: fromRoot("data/seed"),
     samplesDir: fromRoot("data/samples"),
+    erpBaseUrl: env.ERP_BASE_URL || DEFAULT_ERP_BASE_URL,
   };
 }
 
@@ -103,12 +111,13 @@ export function resetDemo(config: Config): { inboxFiles: number } {
 }
 
 /**
- * Runs the pipeline over the configured inbox for the seeded company. A new
- * database is seeded first.
+ * Runs the pipeline over the configured inbox for the seeded company,
+ * posting through `accounting`. A new database is seeded first.
  */
 export async function runPipelineCommand(
   config: Config,
   extractor: Extractor,
+  accounting: AccountingClient,
 ): Promise<PipelineSummary> {
   if (!existsSync(config.inboxDir)) {
     throw new Error(`No inbox folder at ${config.inboxDir}; run \`pnpm run reset\` to fill it.`);
@@ -121,6 +130,7 @@ export async function runPipelineCommand(
       extractor,
       companyId: seed.company.id,
       inboxDir: config.inboxDir,
+      accounting,
     });
   } finally {
     store.close();

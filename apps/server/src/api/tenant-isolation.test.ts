@@ -20,7 +20,7 @@ describe("tenant isolation", () => {
     expect(runA.json().processed).toHaveLength(2);
 
     // B sees none of A's invoices, with or without a status filter.
-    for (const url of ["/api/invoices", "/api/invoices?status=ready"]) {
+    for (const url of ["/api/invoices", "/api/invoices?status=posted"]) {
       const listB = await app.inject({ method: "GET", url, headers: asCompany(companyB.id) });
       expect(listB.json().invoices, url).toEqual([]);
     }

@@ -1,6 +1,6 @@
 /**
  * Starts the API server on port 3000. Reads ANTHROPIC_API_KEY, CLAUDE_MODEL,
- * DATABASE_PATH and INBOX_DIR from the environment or the repository's `.env`.
+ * DATABASE_PATH, INBOX_DIR and ERP_BASE_URL from the environment or the repository's `.env`.
  * Without an API key the server still runs; only `POST /api/pipeline/run`
  * fails, with a clear error.
  */
@@ -9,6 +9,8 @@ import { fileURLToPath } from "node:url";
 import { createClaudeExtractorFromEnv } from "@invoice-processor/core/extraction";
 import { loadConfig, loadSeed, openSeededStore } from "@invoice-processor/core/pipeline";
 import { buildApp } from "./app.ts";
+import { createHttpAccountingClient } from "./mock-erp/http-client.ts";
+import { openLedger } from "./mock-erp/ledger.ts";
 
 const envFile = fileURLToPath(new URL("../../../.env", import.meta.url));
 if (existsSync(envFile)) process.loadEnvFile(envFile);
@@ -24,6 +26,10 @@ const app = buildApp(
     defaultCompanyId: seed.company.id,
     inboxDir: config.inboxDir,
     createExtractor: () => createClaudeExtractorFromEnv(),
+    // The mock ERP keeps its ledger in the same SQLite file, in its own table.
+    openLedger: () => openLedger(config.databasePath),
+    // Pipeline runs post to the mock ERP over HTTP (by default this server's own).
+    createAccountingClient: () => createHttpAccountingClient(config.erpBaseUrl),
   },
   { logger: true },
 );

@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { AccountingClient } from "../accounting.ts";
 import type { Extractor } from "../extraction/extractor.ts";
 import { openStore } from "../store/index.ts";
 import { loadConfig, resetDemo, runPipelineCommand, type Config } from "./demo.ts";
@@ -36,6 +37,7 @@ beforeEach(() => {
     inboxDir: path.join(root, "inbox"),
     seedDir,
     samplesDir: path.join(root, "samples"),
+    erpBaseUrl: "http://erp.invalid",
   };
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
@@ -49,14 +51,24 @@ const failingExtractor: Extractor = {
   }),
 };
 
+const accounting: AccountingClient = {
+  postEntry: async () => ({ ok: false, error: "unreachable", message: "not used" }),
+};
+
 describe("loadConfig", () => {
   it("defaults to the repository's data folder and honours overrides", () => {
     const defaults = loadConfig({});
     expect(defaults.inboxDir).toMatch(/data[/\\]inbox$/);
     expect(defaults.databasePath).toMatch(/data[/\\]invoice-processor\.db$/);
+    expect(defaults.erpBaseUrl).toBe("http://127.0.0.1:3000/mock-erp");
     expect(path.isAbsolute(defaults.inboxDir)).toBe(true);
 
-    const custom = loadConfig({ INBOX_DIR: "/tmp/in", DATABASE_PATH: "/tmp/x.db" });
+    const custom = loadConfig({
+      INBOX_DIR: "/tmp/in",
+      DATABASE_PATH: "/tmp/x.db",
+      ERP_BASE_URL: "http://erp.test/mock-erp",
+    });
+    expect(custom.erpBaseUrl).toBe("http://erp.test/mock-erp");
     expect(custom.inboxDir).toBe("/tmp/in");
     expect(custom.databasePath).toBe("/tmp/x.db");
   });
@@ -67,7 +79,7 @@ describe("resetDemo", () => {
     mkdirSync(config.inboxDir);
     writeFileSync(path.join(config.inboxDir, "old.pdf"), "%PDF-old");
     resetDemo(config);
-    await runPipelineCommand(config, failingExtractor);
+    await runPipelineCommand(config, failingExtractor, accounting);
 
     resetDemo(config);
 
@@ -91,8 +103,8 @@ describe("runPipelineCommand", () => {
   it("processes the inbox for the seeded company, then skips it on a second run", async () => {
     resetDemo(config);
 
-    const first = await runPipelineCommand(config, failingExtractor);
-    const second = await runPipelineCommand(config, failingExtractor);
+    const first = await runPipelineCommand(config, failingExtractor, accounting);
+    const second = await runPipelineCommand(config, failingExtractor, accounting);
 
     expect(first.processed.map((file) => [file.fileName, file.status])).toEqual([
       ["inv-001.pdf", "flagged"],
@@ -105,11 +117,13 @@ describe("runPipelineCommand", () => {
 
   it("seeds the company itself when the database is new", async () => {
     mkdirSync(config.inboxDir);
-    const summary = await runPipelineCommand(config, failingExtractor);
+    const summary = await runPipelineCommand(config, failingExtractor, accounting);
     expect(summary).toEqual({ processed: [], skipped: [] });
   });
 
   it("explains how to fill a missing inbox", async () => {
-    await expect(runPipelineCommand(config, failingExtractor)).rejects.toThrow(/pnpm run reset/);
+    await expect(runPipelineCommand(config, failingExtractor, accounting)).rejects.toThrow(
+      /pnpm run reset/,
+    );
   });
 });

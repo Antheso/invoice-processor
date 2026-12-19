@@ -42,7 +42,7 @@ function newInvoice(overrides: Partial<NewInvoice> = {}): NewInvoice {
     fileName: "inv-001.pdf",
     sha256: "a".repeat(64),
     fields,
-    status: "ready",
+    status: "posted",
     flags: [],
     extraction,
     ...overrides,
