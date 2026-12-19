@@ -7,13 +7,13 @@ import { renderApp } from "../test/render.tsx";
 
 afterEach(() => vi.unstubAllGlobals());
 
-const ready: InvoiceListItem = {
+const posted: InvoiceListItem = {
   id: "id-1",
   fileName: "inv-001.pdf",
   supplierName: "UAB Šiaurės baldai",
   invoiceNumber: "SB-2026-001",
   grossTotal: 123456,
-  status: "ready",
+  status: "posted",
   flagCount: 0,
   flagCodes: [],
   createdAt: "2026-01-20T10:00:00.000Z",
@@ -34,7 +34,7 @@ const rowOf = (text: string) => screen.getByText(text).closest('[role="row"]') a
 
 describe("Invoices page", () => {
   it("lists invoices with supplier, number, gross total in euros, status and flag count", async () => {
-    mockFetch(() => json({ invoices: [ready, flagged] }));
+    mockFetch(() => json({ invoices: [posted, flagged] }));
 
     renderApp("/invoices");
 
@@ -43,7 +43,7 @@ describe("Invoices page", () => {
     expect(first.getByText("UAB Šiaurės baldai")).toBeInTheDocument();
     expect(first.getByText("SB-2026-001")).toBeInTheDocument();
     expect(first.getByText("1234.56 €")).toBeInTheDocument();
-    expect(first.getByText("Ready to post")).toBeInTheDocument();
+    expect(first.getByText("Posted")).toBeInTheDocument();
     expect(first.getByText("0")).toBeInTheDocument();
 
     const second = within(rowOf("inv-002.pdf"));
@@ -62,7 +62,7 @@ describe("Invoices page", () => {
   it("shows an error with a retry when the list can't be loaded", async () => {
     let fail = true;
     mockFetch(() =>
-      fail ? json({ error: "Unknown company: x" }, 404) : json({ invoices: [ready] }),
+      fail ? json({ error: "Unknown company: x" }, 404) : json({ invoices: [posted] }),
     );
 
     renderApp("/invoices");
@@ -77,7 +77,7 @@ describe("Invoices page", () => {
   it("filters by status through the API", async () => {
     const requests = mockFetch(({ url }) =>
       json({
-        invoices: url.searchParams.get("status") === "flagged" ? [flagged] : [ready, flagged],
+        invoices: url.searchParams.get("status") === "flagged" ? [flagged] : [posted, flagged],
       }),
     );
     renderApp("/invoices");
@@ -100,7 +100,7 @@ describe("Invoices page", () => {
     let finishRun: () => void = () => {};
     const summary: PipelineSummary = {
       processed: [
-        { fileName: "inv-001.pdf", invoiceId: "id-1", status: "ready", flags: [] },
+        { fileName: "inv-001.pdf", invoiceId: "id-1", status: "posted", flags: [] },
         {
           fileName: "inv-002.pdf",
           invoiceId: "id-2",
@@ -119,7 +119,7 @@ describe("Invoices page", () => {
           };
         });
       }
-      return json({ invoices: processed ? [ready, flagged] : [] });
+      return json({ invoices: processed ? [posted, flagged] : [] });
     });
     renderApp("/invoices");
     expect(await screen.findByText(/No invoices yet/)).toBeInTheDocument();
@@ -134,7 +134,7 @@ describe("Invoices page", () => {
     finishRun();
 
     expect(
-      await screen.findByText("Processed 2: 1 ready to post, 1 flagged. Skipped 1."),
+      await screen.findByText("Processed 2: 1 posted, 1 flagged. Skipped 1."),
     ).toBeInTheDocument();
     expect(await screen.findByText("inv-001.pdf")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Run pipeline" })).toBeEnabled();
