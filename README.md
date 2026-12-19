@@ -124,7 +124,7 @@ It needs the server running (`pnpm dev`). Connect it to Claude Code from the rep
 claude mcp add invoices -e COMPANY_ID=company-001 -- pnpm --silent --dir "$PWD" mcp
 ```
 
-`company-001` is the seeded company (`data/seed/company.json`). Set `API_BASE_URL` too if the server isn't at `http://127.0.0.1:3000`. Use `--silent`: stdout carries the MCP protocol, and pnpm's own output would break it. For Claude Desktop, add the same command, arguments and `env` to `claude_desktop_config.json` under `mcpServers`.
+`company-001` is the seeded company (`data/seed/company.json`). Set `API_BASE_URL` too if the server isn't at `http://127.0.0.1:3000`. Use `--silent`: stdout carries the MCP protocol, and pnpm's own output would break it. For Claude Desktop, add the same command, arguments and `env` to `claude_desktop_config.json` under `mcpServers`, with the repository's absolute path in place of `$PWD` (the config file doesn't expand shell variables).
 
 To try it without an agent, use MCP Inspector:
 

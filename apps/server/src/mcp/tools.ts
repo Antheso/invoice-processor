@@ -41,7 +41,7 @@ const toolError = (text: string): CallToolResult => ({
 });
 
 /** Runs a tool; an API refusal or an unreachable API becomes a tool error with its message. */
-async function calling(tool: () => Promise<CallToolResult>): Promise<CallToolResult> {
+async function withApiErrors(tool: () => Promise<CallToolResult>): Promise<CallToolResult> {
   try {
     return await tool();
   } catch (error) {
@@ -53,6 +53,9 @@ async function calling(tool: () => Promise<CallToolResult>): Promise<CallToolRes
     );
   }
 }
+
+/** Cents as euros ("624.39 €"); missing stays `null`. */
+const euros = (cents: number | null) => (cents === null ? null : formatEuros(cents));
 
 /** The fields for an agent to read: amounts as euros ("624.39 €"), not cents. */
 function readableFields(fields: InvoiceFields) {
@@ -66,9 +69,9 @@ function readableFields(fields: InvoiceFields) {
       vatRate: line.vatRate,
       vatAmount: formatEuros(line.vatAmount),
     })),
-    netTotal: fields.netTotal === null ? null : formatEuros(fields.netTotal),
-    vatTotal: fields.vatTotal === null ? null : formatEuros(fields.vatTotal),
-    grossTotal: fields.grossTotal === null ? null : formatEuros(fields.grossTotal),
+    netTotal: euros(fields.netTotal),
+    vatTotal: euros(fields.vatTotal),
+    grossTotal: euros(fields.grossTotal),
   };
 }
 
@@ -120,14 +123,14 @@ export function createReviewMcpServer(api: ReviewApi): McpServer {
       annotations: READ_ONLY,
     },
     () =>
-      calling(async () => {
+      withApiErrors(async () => {
         const invoices = await api.listFlaggedInvoices();
         return invoiceData({
           invoices: invoices.map((invoice) => ({
             id: invoice.id,
             supplier: invoice.supplierName,
             invoiceNumber: invoice.invoiceNumber,
-            grossTotal: invoice.grossTotal === null ? null : formatEuros(invoice.grossTotal),
+            grossTotal: euros(invoice.grossTotal),
             flagCodes: invoice.flagCodes,
           })),
         });
@@ -144,7 +147,7 @@ export function createReviewMcpServer(api: ReviewApi): McpServer {
       inputSchema: { id: InvoiceIdSchema },
       annotations: READ_ONLY,
     },
-    ({ id }) => calling(async () => invoiceData(readableInvoice(await api.getInvoice(id)))),
+    ({ id }) => withApiErrors(async () => invoiceData(readableInvoice(await api.getInvoice(id)))),
   );
 
   server.registerTool(
@@ -164,7 +167,7 @@ export function createReviewMcpServer(api: ReviewApi): McpServer {
       annotations: DESTRUCTIVE,
     },
     ({ id, overrideReason }) =>
-      calling(async () =>
+      withApiErrors(async () =>
         approvalOutcome(
           await api.approveInvoice(id, overrideReason === undefined ? {} : { overrideReason }),
         ),
@@ -185,7 +188,7 @@ export function createReviewMcpServer(api: ReviewApi): McpServer {
       annotations: DESTRUCTIVE,
     },
     ({ id, reason }) =>
-      calling(async () =>
+      withApiErrors(async () =>
         invoiceData(readableInvoice(await api.rejectInvoice(id, { reason })), {
           summary: "Rejected. The invoice will not be posted.",
         }),

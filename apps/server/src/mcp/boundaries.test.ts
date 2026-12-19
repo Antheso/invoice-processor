@@ -14,12 +14,15 @@ const FORBIDDEN = [
   "mock-erp/ledger.ts",
 ];
 
-/** The runtime imports of a module (`import type` is erased, so skipped). */
+/**
+ * The runtime imports of a module: `import … from`, `export … from`, bare
+ * `import "…"` and `import("…")`. `import type` / `export type` are erased, so skipped.
+ */
 function runtimeImports(file: string): string[] {
   const source = readFileSync(file, "utf8");
-  return [...source.matchAll(/^import\s+(?!type\s)[\s\S]*?from\s+"([^"]+)";/gm)].map(
-    (match) => match[1]!,
-  );
+  const pattern =
+    /^\s*(?:import|export)\s+(?!type\s)(?:[^"';]*?\sfrom\s+)?"([^"]+)"|\bimport\(\s*"([^"]+)"\s*\)/gm;
+  return [...source.matchAll(pattern)].map((match) => (match[1] ?? match[2])!);
 }
 
 /** Every module reachable from `entry` through relative runtime imports, with its imports. */

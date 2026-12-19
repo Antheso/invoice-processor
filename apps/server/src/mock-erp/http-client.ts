@@ -6,19 +6,12 @@ import {
 } from "@invoice-processor/core";
 import { z } from "zod";
 import { COMPANY_HEADER } from "../api/company-scope.ts";
+import { networkMessage } from "../network.ts";
 
 const CreatedSchema = z.object({ entry: LedgerEntrySchema });
 
 /** How long to wait for the ERP before treating it as unreachable. */
 const TIMEOUT_MS = 10_000;
-
-/** The message of a failed `fetch`: Node puts the reason (e.g. ECONNREFUSED) in `cause`. */
-export function networkMessage(error: unknown): string {
-  if (error instanceof Error && error.name === "TimeoutError") return "timed out";
-  const cause = error instanceof Error ? error.cause : undefined;
-  if (cause instanceof Error && cause.message) return cause.message;
-  return error instanceof Error ? error.message : String(error);
-}
 
 /**
  * An `AccountingClient` that posts to the mock ERP's routes over HTTP, at
