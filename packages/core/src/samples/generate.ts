@@ -2,7 +2,8 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { buildInvoices, toExpected } from "./build.ts";
 import { company, invoiceSpecs, SEED, suppliers } from "./data.ts";
-import type { SampleSet } from "./expected.ts";
+import { ExpectedInvoiceSchema, type SampleSet } from "./expected.ts";
+import { CompanySchema, SupplierSchema } from "../company.ts";
 import { createRandom } from "./random.ts";
 import { renderInvoice } from "./render.ts";
 
@@ -29,11 +30,11 @@ export async function generateSamples(): Promise<Map<string, Buffer>> {
     const { set, file } = invoice.spec;
     files.set(`${samplePaths.pdfDir(set)}/${file}`, await renderInvoice(invoice));
   }
-  const { id, name, vatNumber } = company;
-  files.set(samplePaths.company, json({ id, name, vatNumber }));
-  files.set(samplePaths.suppliers, json(suppliers));
+  files.set(samplePaths.company, json(CompanySchema.parse(company)));
+  files.set(samplePaths.suppliers, json(SupplierSchema.array().parse(suppliers)));
   for (const set of sets) {
     const expected = invoices.filter((i) => i.spec.set === set).map(toExpected);
+    ExpectedInvoiceSchema.array().parse(expected);
     files.set(samplePaths.expected(set), json(expected));
   }
   return files;

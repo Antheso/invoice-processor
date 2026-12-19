@@ -24,6 +24,9 @@ function addDays(isoDate: string, days: number): string {
 }
 
 function buildLines(spec: InvoiceSpec, random: Random): { lines: LineItem[]; units: Unit[] } {
+  if (spec.lineCount > spec.supplier.catalog.length) {
+    throw new Error(`${spec.file}: lineCount exceeds the supplier's catalogue`);
+  }
   const items = random.sample(spec.supplier.catalog, spec.lineCount);
   const lines = items.map((item): LineItem => {
     const [min, max] = item.quantity ?? quantityRange[item.unit];

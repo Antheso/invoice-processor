@@ -1,5 +1,6 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import { inflateSync } from "node:zlib";
 import { beforeAll, describe, expect, it } from "vitest";
 import { CompanySchema, SupplierSchema, type Supplier } from "../company.ts";
 import type { InvoiceFields } from "../invoice.ts";
@@ -36,6 +37,25 @@ function pdfMetadata(bytes: Buffer): { infoKeys: string[]; hasXmp: boolean } {
     infoKeys = [...(object[1] ?? "").matchAll(/\/(\w+)/g)].map((m) => m[1] ?? "");
   }
   return { infoKeys, hasXmp: /\/Type \/Metadata/.test(text) };
+}
+
+/** The characters the PDF's embedded fonts map glyphs to (from their ToUnicode CMaps). */
+function fontCharacters(bytes: Buffer): Set<string> {
+  const characters = new Set<string>();
+  const text = bytes.toString("latin1");
+  for (const match of text.matchAll(/stream\n([\s\S]*?)\nendstream/g)) {
+    let content: string;
+    try {
+      content = inflateSync(Buffer.from(match[1] ?? "", "latin1")).toString("latin1");
+    } catch {
+      continue;
+    }
+    if (!content.includes("begincmap")) continue;
+    for (const hex of content.matchAll(/<([0-9a-fA-F]{4})>/g)) {
+      characters.add(String.fromCharCode(parseInt(hex[1] ?? "", 16)));
+    }
+  }
+  return characters;
 }
 
 const normalizeKey = (value: string) => value.trim().toUpperCase().replace(/[\s-]/g, "");
@@ -137,6 +157,16 @@ describe("committed sample set", () => {
     }
   });
 
+  it("contains glyphs for every Lithuanian letter", async () => {
+    const characters = new Set<string>();
+    for (const { bytes } of await committedPdfs()) {
+      for (const c of fontCharacters(bytes)) characters.add(c);
+    }
+    for (const letter of "ąčęėįšųūžĄČĘĖĮŠŲŪŽ".split("").filter((c) => c === c.toLowerCase())) {
+      expect(characters.has(letter), letter).toBe(true);
+    }
+  });
+
   it("has amounts that add up on every invoice not expected to be totals_mismatch", () => {
     for (const { file, fields, expectedFlags } of expected) {
       expect(totalsAddUp(fields), file).toBe(!expectedFlags.includes("totals_mismatch"));
@@ -163,8 +193,8 @@ describe("committed sample set", () => {
       const vat = e.fields.supplierVatNumber;
       if (vat !== null && !e.expectedFlags.includes("invalid_vat_format"))
         expect(hasValidVatFormat(vat), e.file).toBe(true);
-      if (vat !== null)
-        expect(seededVats.has(vat), e.file).toBe(!e.expectedFlags.includes("unknown_supplier"));
+      const known = vat !== null && seededVats.has(vat);
+      expect(known, e.file).toBe(!e.expectedFlags.includes("unknown_supplier"));
     }
 
     const duplicates = withFlag("duplicate");
