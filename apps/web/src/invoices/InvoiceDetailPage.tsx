@@ -1,4 +1,9 @@
-import { approvalBlockers, needsOverrideReason, type InvoiceDetail } from "@invoice-processor/core";
+import {
+  approvalBlockers,
+  EMPTY_FIELDS,
+  needsOverrideReason,
+  type InvoiceDetail,
+} from "@invoice-processor/core";
 import {
   Alert,
   Box,
@@ -13,8 +18,15 @@ import {
 } from "@mui/material";
 import { useState } from "react";
 import { Link as RouterLink, useParams } from "react-router";
-import { approveInvoice, errorMessage, invoicePdfUrl, rejectInvoice } from "../api/client.ts";
+import {
+  approveInvoice,
+  errorMessage,
+  invoicePdfUrl,
+  rejectInvoice,
+  updateInvoiceFields,
+} from "../api/client.ts";
 import { useInvoice } from "../api/useInvoice.ts";
+import { InvoiceFieldsForm } from "./InvoiceFieldsForm.tsx";
 import { InvoiceFieldsView } from "./InvoiceFieldsView.tsx";
 import { FlagList, ReviewHistory } from "./ReviewInfo.tsx";
 import { ReasonDialog } from "./ReasonDialog.tsx";
@@ -116,6 +128,7 @@ function ReviewActions(props: {
 export function InvoiceDetailPage() {
   const { id = "" } = useParams();
   const { invoice, loading, error, reload, replace } = useInvoice(id);
+  const [editing, setEditing] = useState(false);
 
   const back = (
     <Link component={RouterLink} to="/invoices">
@@ -176,10 +189,29 @@ export function InvoiceDetailPage() {
               </Paper>
             )}
             <Paper sx={{ p: 2 }}>
-              <Typography variant="h6" component="h2" gutterBottom>
-                Extracted fields
-              </Typography>
-              {invoice.fields ? (
+              <Stack
+                direction="row"
+                sx={{ alignItems: "center", justifyContent: "space-between", mb: 1 }}
+              >
+                <Typography variant="h6" component="h2">
+                  {editing ? "Edit fields" : "Extracted fields"}
+                </Typography>
+                {invoice.status === "flagged" && !editing && (
+                  <Button size="small" variant="outlined" onClick={() => setEditing(true)}>
+                    Edit fields
+                  </Button>
+                )}
+              </Stack>
+              {editing && invoice.status === "flagged" ? (
+                <InvoiceFieldsForm
+                  fields={invoice.fields ?? EMPTY_FIELDS}
+                  onCancel={() => setEditing(false)}
+                  onSave={async (body) => {
+                    replace(await updateInvoiceFields(invoice.id, body));
+                    setEditing(false);
+                  }}
+                />
+              ) : invoice.fields ? (
                 <InvoiceFieldsView fields={invoice.fields} />
               ) : (
                 <Typography color="text.secondary">No fields: extraction failed.</Typography>

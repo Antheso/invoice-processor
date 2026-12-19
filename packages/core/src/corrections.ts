@@ -36,7 +36,8 @@ const LINE_KEYS = [
   "vatAmount",
 ] as const satisfies ReadonlyArray<keyof EditedLine>;
 
-const EMPTY: InvoiceFields = {
+/** Fields with nothing filled in: what an invoice without extracted fields is corrected from. */
+export const EMPTY_FIELDS: InvoiceFields = {
   supplierName: null,
   supplierVatNumber: null,
   buyerName: null,
@@ -129,7 +130,7 @@ export function correctInvoice(
   context: CorrectionContext,
   at: string,
 ): CorrectionResult {
-  const current = invoice.fields ?? EMPTY;
+  const current = invoice.fields ?? EMPTY_FIELDS;
   const fields = normalizeEdit(edit, current);
   const position = context.invoices.findIndex((other) => other.id === invoice.id);
   const existingInvoices = position === -1 ? context.invoices : context.invoices.slice(0, position);

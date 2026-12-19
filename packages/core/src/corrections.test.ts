@@ -10,7 +10,11 @@ const at = "2026-02-01T09:00:00.000Z";
 function editOf(base: InvoiceFields): EditFieldsBody {
   return {
     ...base,
-    lineItems: base.lineItems.map(({ vatAmountComputed: _marker, ...line }) => line),
+    lineItems: base.lineItems.map((line) => {
+      const edited = { ...line };
+      delete edited.vatAmountComputed;
+      return edited;
+    }),
   };
 }
 

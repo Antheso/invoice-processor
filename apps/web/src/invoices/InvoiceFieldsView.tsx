@@ -9,8 +9,7 @@ import {
   TableRow,
   Typography,
 } from "@mui/material";
-
-const euros = (cents: number | null) => (cents === null ? null : formatEuros(cents));
+import { HEADER_FIELDS } from "./fields.ts";
 
 /** A missing value, shown so it is easy to spot. */
 const Missing = () => (
@@ -37,17 +36,16 @@ export function InvoiceFieldsView(props: { fields: InvoiceFields }) {
     <Box>
       <Table size="small" aria-label="Fields">
         <TableBody>
-          <FieldRow label="Supplier" value={fields.supplierName} />
-          <FieldRow label="Supplier VAT number" value={fields.supplierVatNumber} />
-          <FieldRow label="Buyer" value={fields.buyerName} />
-          <FieldRow label="Buyer VAT number" value={fields.buyerVatNumber} />
-          <FieldRow label="Invoice number" value={fields.invoiceNumber} />
-          <FieldRow label="Issue date" value={fields.issueDate} />
-          <FieldRow label="Due date" value={fields.dueDate} />
-          <FieldRow label="Currency" value={fields.currency} />
-          <FieldRow label="Net total" value={euros(fields.netTotal)} />
-          <FieldRow label="VAT total" value={euros(fields.vatTotal)} />
-          <FieldRow label="Gross total" value={euros(fields.grossTotal)} />
+          {HEADER_FIELDS.map((field) => {
+            const value = fields[field.key];
+            return (
+              <FieldRow
+                key={field.key}
+                label={field.label}
+                value={typeof value === "number" ? formatEuros(value) : value}
+              />
+            );
+          })}
         </TableBody>
       </Table>
 

@@ -10,6 +10,7 @@ import {
   LedgerListResponseSchema,
   PipelineSummarySchema,
   type ApproveBody,
+  type EditFieldsBody,
   type InvoiceDetail,
   type InvoiceListItem,
   type RejectBody,
@@ -71,6 +72,18 @@ const postJson = (body: unknown): RequestInit => ({
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify(body),
 });
+
+/**
+ * Corrects a flagged invoice's fields (money in cents); answers with the
+ * invoice as the rules now see it, flags and history updated.
+ */
+export function updateInvoiceFields(id: string, body: EditFieldsBody): Promise<InvoiceDetail> {
+  return request(`/api/invoices/${encodeURIComponent(id)}`, InvoiceDetailSchema, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
 
 /** Approves a flagged invoice, which posts it; answers with the updated invoice. */
 export function approveInvoice(id: string, body: ApproveBody): Promise<InvoiceDetail> {
