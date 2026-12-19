@@ -156,4 +156,17 @@ describe("Invoices page", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Run pipeline" })).toBeEnabled();
   });
+
+  it("opens an invoice's detail page from the list", async () => {
+    mockFetch(({ url }) =>
+      url.pathname === "/api/invoices"
+        ? json({ invoices: [posted, flagged] })
+        : json({ error: "Invoice not found: id-2" }, 404),
+    );
+    renderApp("/invoices");
+
+    await userEvent.click(await screen.findByRole("link", { name: "inv-002.pdf" }));
+
+    expect(await screen.findByText("Invoice not found: id-2")).toBeInTheDocument();
+  });
 });
