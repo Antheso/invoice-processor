@@ -164,7 +164,8 @@ describe("RawExtractionSchema", () => {
   });
 
   it("rejects missing fields and wrong types", () => {
-    const { grossTotal: _omitted, ...withoutTotal } = raw;
+    const withoutTotal: Partial<RawExtraction> = { ...raw };
+    delete withoutTotal.grossTotal;
     expect(RawExtractionSchema.safeParse(withoutTotal).success).toBe(false);
     expect(RawExtractionSchema.safeParse({ ...raw, netTotal: "58.70" }).success).toBe(false);
   });
