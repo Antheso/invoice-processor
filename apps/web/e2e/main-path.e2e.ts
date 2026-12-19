@@ -28,7 +28,7 @@ test("the main demo path", async ({ page }) => {
     await expect(page.getByText("No invoices yet.")).toBeVisible();
     await page.getByRole("button", { name: "Run pipeline" }).click();
     await expect(page.getByRole("alert")).toHaveText(
-      /Processed \d+: \d+ posted, [1-9]\d* flagged\. Skipped 0\./,
+      /Processed \d+: [1-9]\d* posted, [1-9]\d* flagged\. Skipped 0\./,
     );
   });
 
@@ -55,7 +55,7 @@ test("the main demo path", async ({ page }) => {
     await page.getByRole("link", { name: "Ledger", exact: true }).click();
     const entry = page.getByRole("row").filter({ hasText: "ZK 2610-08" });
     await expect(entry).toContainText("UAB Žalia kava");
-    await expect(entry).toContainText("614");
+    await expect(entry).toContainText("614.39 €");
   });
 
   await test.step("an invoice with a hard flag can't be approved", async () => {

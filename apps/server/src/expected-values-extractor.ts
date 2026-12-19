@@ -48,7 +48,7 @@ export function createExpectedValuesExtractor(dirs: {
     async extract(pdf): Promise<ExtractionResult> {
       const metadata = {
         model: EXPECTED_VALUES_MODEL,
-        promptVersion: "none",
+        promptVersion: "stub",
         timestamp: new Date().toISOString(),
       };
       const fields = fieldsByHash.get(sha256(pdf));
