@@ -1,0 +1,58 @@
+[
+  {
+    "id": "supplier-001",
+    "companyId": "company-001",
+    "name": "UAB Šiaurės baldai",
+    "vatNumber": "LT123456715",
+    "country": "LT",
+    "address": "Šilutės pl. 42, LT-94101 Klaipėda"
+  },
+  {
+    "id": "supplier-002",
+    "companyId": "company-001",
+    "name": "UAB Debesų sprendimai",
+    "vatNumber": "LT100002233419",
+    "country": "LT",
+    "address": "Konstitucijos pr. 7, LT-08105 Vilnius"
+  },
+  {
+    "id": "supplier-003",
+    "companyId": "company-001",
+    "name": "UAB Žalia kava",
+    "vatNumber": "LT304455661",
+    "country": "LT",
+    "address": "Pylimo g. 21, LT-01141 Vilnius"
+  },
+  {
+    "id": "supplier-004",
+    "companyId": "company-001",
+    "name": "UAB Ąžuolo spaustuvė",
+    "vatNumber": "LT205566778",
+    "country": "LT",
+    "address": "Vilniaus g. 3, LT-76284 Šiauliai"
+  },
+  {
+    "id": "supplier-005",
+    "companyId": "company-001",
+    "name": "UAB Vėjo logistika",
+    "vatNumber": "LT118899001",
+    "country": "LT",
+    "address": "Pramonės g. 11, LT-51327 Kaunas"
+  },
+  {
+    "id": "supplier-006",
+    "companyId": "company-001",
+    "name": "SIA Daugavas Tehnika",
+    "vatNumber": "LV40003123456",
+    "country": "LV",
+    "address": "Brīvības iela 101, Rīga, LV-1001, Latvia"
+  },
+  {
+    "id": "supplier-007",
+    "companyId": "company-001",
+    "name": "Wisła Druk Sp. z o.o.",
+    "vatNumber": "PL5213456789",
+    "country": "PL",
+    "address": "ul. Złota 44, 00-120 Warszawa, Poland"
+  }
+]
