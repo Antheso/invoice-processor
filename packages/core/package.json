@@ -7,7 +7,16 @@
     ".": "./src/index.ts"
   },
   "scripts": {
+    "generate-samples": "tsx scripts/generate-samples.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/pdfkit": "0.17.7",
+    "pdfkit": "0.21.0",
+    "tsx": "4.23.16"
   }
 }
