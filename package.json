@@ -16,7 +16,7 @@
     "pipeline": "echo 'pipeline: not implemented yet' && exit 1",
     "eval": "echo 'eval: not implemented yet' && exit 1",
     "reset": "echo 'reset: not implemented yet' && exit 1",
-    "generate-samples": "echo 'generate-samples: not implemented yet' && exit 1"
+    "generate-samples": "pnpm --filter @invoice-processor/core generate-samples"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
