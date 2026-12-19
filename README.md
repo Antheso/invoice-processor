@@ -82,9 +82,15 @@ pnpm test
 | `pnpm reset` | Clear the database and refill the inbox |
 | `pnpm generate-samples` | Regenerate the sample invoices |
 
-`pipeline`, `eval`, `reset` and `generate-samples` are placeholders for now: they print "not implemented yet" and exit with an error until their features land. Use `pnpm run pipeline`, because `pnpm pipeline` is a built-in pnpm command.
+`pipeline`, `eval` and `reset` are placeholders for now: they print "not implemented yet" and exit with an error until their features land. Use `pnpm run pipeline`, because `pnpm pipeline` is a built-in pnpm command.
 
-All sample data is generated and fake.
+All sample data is generated and fake. `pnpm generate-samples` (seeded, reproducible) writes:
+
+- `data/samples/dev/` and `data/samples/holdout/`: the invoice PDFs (`inv-001.pdf` …)
+- `data/seed/`: the seeded company and its supplier list
+- `evals/expected/dev.json` and `evals/expected/holdout.json`: the expected fields and flags per invoice
+
+The output is committed; a test fails if it is out of date with the generator.
 
 ## Known limitations
 
