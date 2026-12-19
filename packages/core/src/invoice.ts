@@ -39,3 +39,11 @@ export const InvoiceFieldsSchema = z.object({
   grossTotal: CentsSchema.nullable(),
 });
 export type InvoiceFields = z.infer<typeof InvoiceFieldsSchema>;
+
+/**
+ * Where an invoice stands. The spec's final statuses are `posted`, `flagged`
+ * and `rejected`. `ready` is interim: an invoice without flags waits there
+ * until posting exists (ticket 08), which posts it instead.
+ */
+export const InvoiceStatusSchema = z.enum(["ready", "posted", "flagged", "rejected"]);
+export type InvoiceStatus = z.infer<typeof InvoiceStatusSchema>;
