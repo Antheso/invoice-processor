@@ -228,21 +228,31 @@ describe("store", () => {
     );
 
     expect(
-      store.updateInvoice(companyB.id, saved.id, { status: "rejected" }, {
-        type: "rejected",
-        reason: "Not ours",
-        at: "2026-01-21T10:00:00.000Z",
-      }),
+      store.updateInvoice(
+        companyB.id,
+        saved.id,
+        { status: "rejected" },
+        {
+          type: "rejected",
+          reason: "Not ours",
+          at: "2026-01-21T10:00:00.000Z",
+        },
+      ),
     ).toBeNull();
     expect(store.getInvoice(companyA.id, saved.id)?.status).toBe("flagged");
     expect(store.listReviewEvents(companyA.id, saved.id)).toEqual([]);
 
-    const updated = store.updateInvoice(companyA.id, saved.id, { status: "posted" }, {
-      type: "approved",
-      overrideReason: "Known supplier, new VAT number",
-      outcome: "posted",
-      at: "2026-01-21T10:00:00.000Z",
-    });
+    const updated = store.updateInvoice(
+      companyA.id,
+      saved.id,
+      { status: "posted" },
+      {
+        type: "approved",
+        overrideReason: "Known supplier, new VAT number",
+        outcome: "posted",
+        at: "2026-01-21T10:00:00.000Z",
+      },
+    );
 
     expect(updated).toEqual({ ...saved, status: "posted" });
     expect(store.getInvoice(companyA.id, saved.id)).toEqual(updated);
