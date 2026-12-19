@@ -1,8 +1,8 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { buildApp } from "./app.ts";
+import { seededStore, testApp } from "./test-helpers.ts";
 
 describe("GET /api/health", () => {
-  const app = buildApp();
+  const app = testApp(seededStore());
   afterAll(() => app.close());
 
   it("reports ok and the app name from core", async () => {
