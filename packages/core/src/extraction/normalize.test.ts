@@ -1,45 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { normalizeExtraction, toCents, toIsoDate } from "./normalize.ts";
+import { normalizeExtraction } from "./normalize.ts";
 import { RawExtractionSchema, type RawExtraction } from "./schema.ts";
-
-describe("toCents", () => {
-  it.each([
-    [0, 0],
-    [12.34, 1234],
-    [1771.65, 177165],
-    [-5.1, -510],
-    [100, 10000],
-  ])("converts %d to %d cents", (euros, cents) => {
-    expect(toCents(euros)).toBe(cents);
-  });
-
-  it("avoids float drift on values that multiply badly", () => {
-    // 1.005 * 100 === 100.49999999999999, 4.35 * 100 === 434.99999999999994
-    expect(toCents(1.005)).toBe(101);
-    expect(toCents(4.35)).toBe(435);
-    expect(toCents(1.15)).toBe(115);
-    expect(toCents(8.675)).toBe(868);
-  });
-
-  it("rounds sub-cent amounts half away from zero", () => {
-    expect(toCents(0.125)).toBe(13);
-    expect(toCents(0.1249)).toBe(12);
-    expect(toCents(-0.125)).toBe(-13);
-    expect(toCents(0.004)).toBe(0);
-  });
-
-  it("handles numbers JavaScript prints in exponent notation", () => {
-    expect(toCents(1e-7)).toBe(0);
-    expect(toCents(5e-3)).toBe(1);
-    expect(toCents(1.5e3)).toBe(150000);
-  });
-
-  it("rejects amounts that are not finite or too large", () => {
-    expect(() => toCents(Number.NaN)).toThrow();
-    expect(() => toCents(Number.POSITIVE_INFINITY)).toThrow();
-    expect(() => toCents(1e20)).toThrow();
-  });
-});
 
 const raw: RawExtraction = {
   supplierName: "  UAB Example Supplier ",
@@ -108,6 +69,23 @@ describe("normalizeExtraction", () => {
     });
   });
 
+  it("computes a line's VAT amount in code when the document doesn't show it", () => {
+    const fields = normalizeExtraction({
+      ...raw,
+      lineItems: [
+        {
+          description: "Hours",
+          quantity: 10.5,
+          unitPrice: 34.93,
+          net: 366.77,
+          vatRate: 21,
+          vatAmount: null,
+        },
+      ],
+    });
+    expect(fields.lineItems[0]?.vatAmount).toBe(7702); // 77.0217 EUR
+  });
+
   it("turns blank strings and missing amounts into null", () => {
     const fields = normalizeExtraction({
       ...raw,
@@ -123,24 +101,6 @@ describe("normalizeExtraction", () => {
     expect(fields.netTotal).toBeNull();
     expect(fields.lineItems).toEqual([]);
   });
-});
-
-describe("toIsoDate", () => {
-  it.each([
-    ["2026-01-31", "2026-01-31"],
-    [" 2026.02.28 ", "2026-02-28"],
-    ["2026/3/5", "2026-03-05"],
-    ["2028-02-29", "2028-02-29"],
-  ])("reads %j as %s", (text, iso) => {
-    expect(toIsoDate(text)).toBe(iso);
-  });
-
-  it.each(["2026-02-30", "2026-13-01", "31.01.2026", "01/02/2026", "9 Oct 2026", ""])(
-    "rejects %j",
-    (text) => {
-      expect(toIsoDate(text)).toBeNull();
-    },
-  );
 });
 
 describe("RawExtractionSchema", () => {

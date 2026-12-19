@@ -9,7 +9,10 @@ import { RawExtractionSchema, type RawExtraction } from "./schema.ts";
 /** The model used when `CLAUDE_MODEL` is not set. */
 export const DEFAULT_MODEL = "claude-sonnet-5-5";
 
-/** Room for adaptive thinking plus the JSON; non-streaming stays under SDK timeouts. */
+/**
+ * Room for the model's thinking (adaptive by default on current models) plus
+ * the JSON, while a non-streaming request stays under the SDK's timeouts.
+ */
 const MAX_TOKENS = 16000;
 
 /** How many times invalid output is requested again before giving up. */

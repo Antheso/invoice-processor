@@ -7,6 +7,7 @@ import {
   type MessagesClient,
 } from "./claude.ts";
 import { PROMPT_VERSION, SYSTEM_PROMPT, USER_INSTRUCTION } from "./prompt.ts";
+import { ExtractionResultSchema } from "./extractor.ts";
 import { RawExtractionSchema } from "./schema.ts";
 
 const PDF = new TextEncoder().encode("%PDF-1.7 fake invoice bytes");
@@ -108,6 +109,7 @@ describe("Claude extractor", () => {
       rawOutput: validOutput,
       metadata,
     });
+    expect(ExtractionResultSchema.safeParse(result).success).toBe(true);
     expect(create).toHaveBeenCalledTimes(1);
   });
 

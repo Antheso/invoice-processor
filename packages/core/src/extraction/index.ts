@@ -6,8 +6,8 @@ export {
   type ClaudeExtractorOptions,
   type MessagesClient,
 } from "./claude.ts";
-export type * from "./extractor.ts";
-export { normalizeExtraction, toCents, toIsoDate } from "./normalize.ts";
+export * from "./extractor.ts";
+export { normalizeExtraction } from "./normalize.ts";
 export { PROMPT_VERSION } from "./prompt.ts";
 export {
   RawExtractionSchema,

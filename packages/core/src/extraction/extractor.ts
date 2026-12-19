@@ -1,33 +1,41 @@
-import type { Flag } from "../flags.ts";
-import type { InvoiceFields } from "../invoice.ts";
+import { z } from "zod";
+import { FlagSchema } from "../flags.ts";
+import { InvoiceFieldsSchema } from "../invoice.ts";
 
 /** What produced an extraction; stored with it for the audit trail. */
-export type ExtractionMetadata = {
-  model: string;
-  promptVersion: string;
+export const ExtractionMetadataSchema = z.object({
+  model: z.string(),
+  promptVersion: z.string(),
   /** When the extraction finished, as an ISO 8601 timestamp. */
-  timestamp: string;
-};
+  timestamp: z.iso.datetime(),
+});
+export type ExtractionMetadata = z.infer<typeof ExtractionMetadataSchema>;
 
-export type ExtractionSuccess = {
-  ok: true;
+export const ExtractionSuccessSchema = z.object({
+  ok: z.literal(true),
   /** The normalized fields: money in cents, dates as `YYYY-MM-DD`. */
-  fields: InvoiceFields;
+  fields: InvoiceFieldsSchema,
   /** The model's validated output exactly as returned (JSON text). */
-  rawOutput: string;
-  metadata: ExtractionMetadata;
-};
+  rawOutput: z.string(),
+  metadata: ExtractionMetadataSchema,
+});
+export type ExtractionSuccess = z.infer<typeof ExtractionSuccessSchema>;
 
-export type ExtractionFailure = {
-  ok: false;
+export const ExtractionFailureSchema = z.object({
+  ok: z.literal(false),
   /** A hard `extraction_invalid` or `extraction_failed` flag. */
-  flag: Flag;
+  flag: FlagSchema,
   /** The last output the model returned, if any (for the audit trail). */
-  rawOutput: string | null;
-  metadata: ExtractionMetadata;
-};
+  rawOutput: z.string().nullable(),
+  metadata: ExtractionMetadataSchema,
+});
+export type ExtractionFailure = z.infer<typeof ExtractionFailureSchema>;
 
-export type ExtractionResult = ExtractionSuccess | ExtractionFailure;
+export const ExtractionResultSchema = z.discriminatedUnion("ok", [
+  ExtractionSuccessSchema,
+  ExtractionFailureSchema,
+]);
+export type ExtractionResult = z.infer<typeof ExtractionResultSchema>;
 
 /**
  * Turns an invoice PDF into invoice fields. It receives only the PDF bytes:
