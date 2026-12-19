@@ -80,6 +80,7 @@ pnpm test
 | `pnpm format` | Format the code with Prettier |
 | `pnpm run pipeline` | Process new PDFs in `data/inbox/`, post the clean ones to the mock ERP and print a summary (already-processed files are skipped; needs `ANTHROPIC_API_KEY`, and the server running to post) |
 | `pnpm eval` | Score extraction against the expected values (dev and holdout) |
+| `pnpm --silent mcp` | The MCP server over stdio, for Claude Code or Claude Desktop (see below; needs `COMPANY_ID`) |
 | `pnpm run extract <pdf>` | Extract one invoice PDF with Claude and print the result (needs `ANTHROPIC_API_KEY`) |
 | `pnpm run reset` | Clear the database, re-seed the company and suppliers, and refill the inbox from all samples |
 | `pnpm generate-samples` | Regenerate the sample invoices |
@@ -103,6 +104,33 @@ The output is committed; a test fails if it is out of date with the generator.
 It starts its own API server and review UI, with a database and inbox in the system's temp folder, so your demo data isn't touched. The server runs with `EXTRACTOR=expected-values`: instead of calling Claude, the pipeline answers each sample PDF with its expected values, so no API key is needed and every run is the same. Nothing else sets that variable; don't put it in `.env`.
 
 Before the first run, install the browser with `pnpm --filter @invoice-processor/web exec playwright install chromium`. Stop `pnpm dev` first: both need port 3000. A failed run keeps a trace in `apps/web/test-results/` (`pnpm --filter @invoice-processor/web exec playwright show-trace <trace.zip>`).
+
+## MCP server: the review queue for agents
+
+An agent such as Claude Code or Claude Desktop can work through the flagged invoices with four tools:
+
+| Tool | What it does | Annotation |
+|---|---|---|
+| `list_flagged_invoices()` | The invoices waiting for review: id, supplier, invoice number, gross total, flag codes | read-only |
+| `get_invoice(id)` | One invoice: status, extracted fields (amounts in euros), flags with reasons | read-only |
+| `approve_invoice(id, overrideReason?)` | Approve and post to the mock ERP; soft flags need an override reason | destructive |
+| `reject_invoice(id, reason)` | Reject with a reason | destructive |
+
+The MCP server calls the same HTTP API as the review UI, for the one company in `COMPANY_ID`, and never opens the database. The API's rules apply: approval is refused while hard flags remain or when an override reason is missing, and those refusals come back as tool errors with the API's message. Approve and reject are annotated destructive, so the client asks you before each call. Invoice content comes back as data inside an `<untrusted-invoice-data>` tag, with a note telling the agent not to follow instructions in it.
+
+It needs the server running (`pnpm dev`). Connect it to Claude Code from the repository root:
+
+```bash
+claude mcp add invoices -e COMPANY_ID=company-001 -- pnpm --silent --dir "$PWD" mcp
+```
+
+`company-001` is the seeded company (`data/seed/company.json`). Set `API_BASE_URL` too if the server isn't at `http://127.0.0.1:3000`. Use `--silent`: stdout carries the MCP protocol, and pnpm's own output would break it. For Claude Desktop, add the same command, arguments and `env` to `claude_desktop_config.json` under `mcpServers`.
+
+To try it without an agent, use MCP Inspector:
+
+```bash
+npx @modelcontextprotocol/inspector -e COMPANY_ID=company-001 pnpm --silent --dir "$PWD" mcp
+```
 
 ## Known limitations
 
