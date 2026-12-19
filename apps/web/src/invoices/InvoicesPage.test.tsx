@@ -1,4 +1,4 @@
-import type { InvoiceListItem, PipelineRunResponse } from "@invoice-processor/core";
+import type { InvoiceListItem, PipelineSummary } from "@invoice-processor/core";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -98,7 +98,7 @@ describe("Invoices page", () => {
   it("runs the pipeline, shows the summary and refreshes the list", async () => {
     let processed = false;
     let finishRun: () => void = () => {};
-    const summary: PipelineRunResponse = {
+    const summary: PipelineSummary = {
       processed: [
         { fileName: "inv-001.pdf", invoiceId: "id-1", status: "ready", flags: [] },
         {

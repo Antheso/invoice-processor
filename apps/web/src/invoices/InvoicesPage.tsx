@@ -1,7 +1,7 @@
 import {
   InvoiceStatusSchema,
   type InvoiceStatus,
-  type PipelineRunResponse,
+  type PipelineSummary,
 } from "@invoice-processor/core";
 import {
   Alert,
@@ -19,7 +19,7 @@ import { useInvoices } from "../api/useInvoices.ts";
 import { InvoiceTable } from "./InvoiceTable.tsx";
 import { STATUS_LABELS } from "./status.ts";
 
-function summarize(summary: PipelineRunResponse): string {
+function summarize(summary: PipelineSummary): string {
   const count = (status: InvoiceStatus) =>
     summary.processed.filter((file) => file.status === status).length;
   return (

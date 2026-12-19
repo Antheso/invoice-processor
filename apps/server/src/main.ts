@@ -4,12 +4,10 @@
  * Without an API key the server still runs; only `POST /api/pipeline/run`
  * fails, with a clear error.
  */
-import { existsSync, mkdirSync } from "node:fs";
-import path from "node:path";
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createClaudeExtractorFromEnv } from "@invoice-processor/core/extraction";
-import { loadConfig, loadSeed } from "@invoice-processor/core/pipeline";
-import { openStore } from "@invoice-processor/core/store";
+import { loadConfig, loadSeed, openSeededStore } from "@invoice-processor/core/pipeline";
 import { buildApp } from "./app.ts";
 
 const envFile = fileURLToPath(new URL("../../../.env", import.meta.url));
@@ -22,15 +20,7 @@ const seed = loadSeed(config.seedDir);
 const app = buildApp(
   {
     // Like `pnpm run pipeline`, a new database is seeded on first use.
-    openStore: () => {
-      mkdirSync(path.dirname(config.databasePath), { recursive: true });
-      const store = openStore(config.databasePath);
-      if (!store.getCompany(seed.company.id)) {
-        store.saveCompany(seed.company);
-        store.saveSuppliers(seed.company.id, seed.suppliers);
-      }
-      return store;
-    },
+    openStore: () => openSeededStore(config.databasePath, seed),
     defaultCompanyId: seed.company.id,
     inboxDir: config.inboxDir,
     createExtractor: () => createClaudeExtractorFromEnv(),

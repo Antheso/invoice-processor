@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
 import type { ExtractionResult, Extractor } from "../extraction/extractor.ts";
 import { PROMPT_VERSION } from "../extraction/prompt.ts";
-import type { Flag } from "../flags.ts";
 import type { InvoiceStatus } from "../invoice.ts";
 import { rules as defaultRules, runRules, type Rule } from "../rules/index.ts";
 import type { Store } from "../store/index.ts";
 import { listInboxPdfs, readInboxPdf } from "./inbox.ts";
+import type { PipelineSummary, ProcessedFile, SkippedFile } from "./summary.ts";
 
 /** How many invoices are extracted at the same time by default. */
 export const DEFAULT_CONCURRENCY = 3;
@@ -23,21 +23,7 @@ export type PipelineOptions = {
   rules?: readonly Rule[];
 };
 
-export type ProcessedFile = {
-  fileName: string;
-  invoiceId: string;
-  status: InvoiceStatus;
-  flags: Flag[];
-};
-
-/**
- * A file the run left alone: its content was already processed for the
- * company (in an earlier run or earlier in this one), or it couldn't be read
- * as a regular file in the inbox (e.g. replaced by a symlink after listing).
- */
-export type SkippedFile = { fileName: string; reason: "already_processed" | "unreadable" };
-
-export type PipelineSummary = { processed: ProcessedFile[]; skipped: SkippedFile[] };
+export type { PipelineSummary, ProcessedFile, SkippedFile } from "./summary.ts";
 
 /** Runs `work` over the items with at most `limit` running at once. */
 function mapConcurrent<T, R>(

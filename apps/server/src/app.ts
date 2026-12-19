@@ -35,9 +35,10 @@ export function buildApp(deps: AppDeps, options: { logger?: boolean } = {}): Fas
           error instanceof Error && "statusCode" in error && typeof error.statusCode === "number"
             ? error.statusCode
             : 500;
-        reply.status(statusCode).send({
-          error: statusCode >= 500 ? "Internal server error" : (error as Error).message,
-        });
+        // Client errors (e.g. a malformed body) keep their message; others don't leak details.
+        const message =
+          statusCode < 500 && error instanceof Error ? error.message : "Internal server error";
+        reply.status(statusCode).send({ error: message });
       });
       companyScope(api, deps);
       invoiceRoutes(api);

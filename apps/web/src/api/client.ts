@@ -3,12 +3,12 @@
  * against the shared Zod schemas from core; errors carry the server's message.
  */
 import {
-  ApiErrorSchema,
+  ApiErrorBodySchema,
   InvoiceListResponseSchema,
-  PipelineRunResponseSchema,
+  PipelineSummarySchema,
   type InvoiceListItem,
   type InvoiceStatus,
-  type PipelineRunResponse,
+  type PipelineSummary,
 } from "@invoice-processor/core";
 import type { z } from "zod";
 
@@ -29,7 +29,7 @@ async function request<T>(path: string, schema: z.ZodType<T>, init?: RequestInit
   });
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    const error = ApiErrorSchema.safeParse(body);
+    const error = ApiErrorBodySchema.safeParse(body);
     throw new ApiError(
       error.success ? error.data.error : `Request failed (${response.status})`,
       response.status,
@@ -47,8 +47,8 @@ export async function fetchInvoices(
   return invoices;
 }
 
-export function runPipeline(): Promise<PipelineRunResponse> {
-  return request("/pipeline/run", PipelineRunResponseSchema, { method: "POST" });
+export function runPipeline(): Promise<PipelineSummary> {
+  return request("/pipeline/run", PipelineSummarySchema, { method: "POST" });
 }
 
 /** A message for people from anything a request threw. */

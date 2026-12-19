@@ -1,11 +1,12 @@
 import { existsSync } from "node:fs";
 import type { FastifyInstance } from "fastify";
-import type { Extractor, PipelineRunResponse } from "@invoice-processor/core";
+import type { Extractor } from "@invoice-processor/core";
 import { runPipeline } from "@invoice-processor/core/pipeline";
+import type { AppDeps } from "../app.ts";
 
 export function pipelineRoutes(
   api: FastifyInstance,
-  deps: { inboxDir: string; createExtractor: () => Extractor },
+  deps: Pick<AppDeps, "inboxDir" | "createExtractor">,
 ): void {
   /** Companies with a run in progress; a second run would race the first for the same files. */
   const running = new Set<string>();
@@ -30,8 +31,7 @@ export function pipelineRoutes(
 
     running.add(companyId);
     try {
-      const summary = await runPipeline({ store, extractor, companyId, inboxDir: deps.inboxDir });
-      return summary satisfies PipelineRunResponse;
+      return await runPipeline({ store, extractor, companyId, inboxDir: deps.inboxDir });
     } finally {
       running.delete(companyId);
     }
