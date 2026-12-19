@@ -73,6 +73,16 @@ beforeEach(() => {
   inboxDir = mkdtempSync(path.join(tmpdir(), "pipeline-"));
   store = openStore(":memory:");
   store.saveCompany(company);
+  store.saveSuppliers(company.id, [
+    {
+      id: "supplier-1",
+      companyId: company.id,
+      name: "UAB Supplier",
+      vatNumber: "LT123456715",
+      country: "LT",
+      address: "Example g. 1, Vilnius",
+    },
+  ]);
 });
 afterEach(() => {
   store.close();
