@@ -44,3 +44,15 @@ export function vatAmountFor(netCents: number, ratePercent: number): number {
   const cents = Math.sign(hundredths) * Math.round(Math.abs(hundredths) / 100);
   return cents === 0 ? 0 : cents;
 }
+
+/**
+ * Cents as euros for people to read: two decimals, a point, then " €"
+ * (e.g. 420 → "4.20 €"). The one place flag reasons format money.
+ */
+export function formatEuros(cents: number): string {
+  const sign = cents < 0 ? "-" : "";
+  const abs = Math.abs(cents);
+  const euros = Math.floor(abs / 100);
+  const rest = String(abs % 100).padStart(2, "0");
+  return `${sign}${euros}.${rest} €`;
+}

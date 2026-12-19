@@ -26,16 +26,18 @@ function dateOrNull(text: string | null): string | null {
 function normalizeLineItem(item: RawLineItem): LineItem {
   const net = toCents(item.net);
   const vatRate = Math.round(item.vatRate);
-  return {
+  const line = {
     description: cleanText(item.description) ?? "",
     quantity: item.quantity,
     unitPrice: toCents(item.unitPrice),
     net,
     vatRate,
-    // A row without a printed VAT amount gets it computed here, in code,
-    // rather than by the model.
-    vatAmount: item.vatAmount === null ? vatAmountFor(net, vatRate) : toCents(item.vatAmount),
   };
+  // A row without a printed VAT amount gets it computed here, in code,
+  // rather than by the model, and is marked so the rules know it wasn't read.
+  return item.vatAmount === null
+    ? { ...line, vatAmount: vatAmountFor(net, vatRate), vatAmountComputed: true }
+    : { ...line, vatAmount: toCents(item.vatAmount) };
 }
 
 /**

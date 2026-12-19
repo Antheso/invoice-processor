@@ -84,6 +84,12 @@ describe("normalizeExtraction", () => {
       ],
     });
     expect(fields.lineItems[0]?.vatAmount).toBe(7702); // 77.0217 EUR
+    expect(fields.lineItems[0]?.vatAmountComputed).toBe(true);
+  });
+
+  it("does not mark a VAT amount read from the document as computed", () => {
+    const fields = normalizeExtraction(raw);
+    expect(fields.lineItems.map((line) => "vatAmountComputed" in line)).toEqual([false, false]);
   });
 
   it("turns blank strings and missing amounts into null", () => {
