@@ -21,7 +21,8 @@ export const LineItemSchema = z.object({
    * `true` when the document showed no VAT amount for the line and
    * `vatAmount` was computed in code as net × rate; absent when it was read.
    * The rules don't check a computed amount against net × rate, since it
-   * can't disagree with it.
+   * can't disagree with it. Editing the line should recompute the amount or
+   * drop the marker.
    */
   vatAmountComputed: z.literal(true).optional(),
 });

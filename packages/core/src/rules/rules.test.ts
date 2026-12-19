@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { InvoiceFields } from "../invoice.ts";
-import { runRules as runAllRules, type RuleContext } from "./index.ts";
+import { runRules, type RuleContext } from "./index.ts";
 import { missingRequiredField } from "./missing-required-field.ts";
 
 /** Only the rule under test; the other rules have their own tests. */
-const runRules = (fields: InvoiceFields, context: RuleContext) =>
-  runAllRules(fields, context, [missingRequiredField]);
+const checkRequired = (fields: InvoiceFields, context: RuleContext) =>
+  runRules(fields, context, [missingRequiredField]);
 
 const complete: InvoiceFields = {
   supplierName: "UAB Example",
@@ -30,7 +30,7 @@ const context: RuleContext = {
 
 describe("missing_required_field", () => {
   it("raises no flag when every required field is present", () => {
-    expect(runRules(complete, context)).toEqual([]);
+    expect(checkRequired(complete, context)).toEqual([]);
   });
 
   it.each([
@@ -40,14 +40,14 @@ describe("missing_required_field", () => {
     ["buyerVatNumber", "buyer VAT number"],
     ["grossTotal", "gross total"],
   ] as const)("raises a hard flag when %s is missing", (field, label) => {
-    const flags = runRules({ ...complete, [field]: null }, context);
+    const flags = checkRequired({ ...complete, [field]: null }, context);
     expect(flags).toEqual([
       { code: "missing_required_field", severity: "hard", reason: `Missing ${label}.` },
     ]);
   });
 
   it("treats a blank string as missing and lists every missing field in one flag", () => {
-    const flags = runRules({ ...complete, invoiceNumber: "  ", supplierName: null }, context);
+    const flags = checkRequired({ ...complete, invoiceNumber: "  ", supplierName: null }, context);
     expect(flags).toEqual([
       {
         code: "missing_required_field",
@@ -58,7 +58,7 @@ describe("missing_required_field", () => {
   });
 
   it("does not require the optional fields", () => {
-    const flags = runRules(
+    const flags = checkRequired(
       { ...complete, dueDate: null, supplierVatNumber: null, buyerName: null, netTotal: null },
       context,
     );
@@ -66,6 +66,6 @@ describe("missing_required_field", () => {
   });
 
   it("accepts a gross total of zero", () => {
-    expect(runRules({ ...complete, grossTotal: 0 }, context)).toEqual([]);
+    expect(checkRequired({ ...complete, grossTotal: 0 }, context)).toEqual([]);
   });
 });

@@ -31,19 +31,32 @@ describe("totals_mismatch", () => {
       ]);
     });
 
-    it("compares with the exact net × rate, not the rounded amount", () => {
-      // 9 % of 2.50 € is 22.5 cents: 22 and 23 are within 1 cent, 24 and 21 are not.
+    it("compares with net × rate rounded to the cent", () => {
+      // 9 % of 2.50 € is 22.5 cents, rounded 23: 22 and 24 are within 1 cent, 21 and 25 are not.
       const half = { ...line1, net: 250, vatRate: 9 };
       const totals = { netTotal: 250, vatTotal: null, grossTotal: null };
       expect(check({ ...totals, lineItems: [{ ...half, vatAmount: 22 }] })).toEqual([]);
       expect(check({ ...totals, lineItems: [{ ...half, vatAmount: 23 }] })).toEqual([]);
-      expect(check({ ...totals, lineItems: [{ ...half, vatAmount: 24 }] })).toHaveLength(1);
+      expect(check({ ...totals, lineItems: [{ ...half, vatAmount: 24 }] })).toEqual([]);
       expect(check({ ...totals, lineItems: [{ ...half, vatAmount: 21 }] })).toHaveLength(1);
+      expect(check({ ...totals, lineItems: [{ ...half, vatAmount: 25 }] })).toHaveLength(1);
     });
 
-    it("does not check a VAT amount computed in code, and sums net × rate for it", () => {
-      const computed = { ...line2, vatAmount: 999, vatAmountComputed: true as const };
+    it("does not check a VAT amount computed in code against net × rate", () => {
+      const computed = { ...line2, vatAmount: 420, vatAmountComputed: true as const };
       expect(check({ lineItems: [line1, computed] })).toEqual([]);
+    });
+
+    it("still counts a computed VAT amount in the header comparison", () => {
+      const computed = { ...line2, vatAmountComputed: true as const };
+      expect(reasons({ lineItems: [line1, computed], vatTotal: 2600, grossTotal: 14590 })).toEqual([
+        [
+          "totals_mismatch",
+          "hard",
+          "VAT total 26.00 € ≠ sum of the lines 25.18 €. " +
+            "Gross total 145.90 € ≠ sum of the lines 145.08 €.",
+        ],
+      ]);
     });
   });
 

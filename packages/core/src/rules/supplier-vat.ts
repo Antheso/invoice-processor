@@ -26,9 +26,10 @@ function formatProblem(vat: string): string | null {
   const counts = DIGIT_COUNTS[prefix];
   if (!counts) return `${vat} doesn't start with LT, LV or PL.`;
   const digits = vat.slice(2);
-  if (counts.includes(digits.length) && /^\d+$/.test(digits)) return null;
+  const allDigits = /^\d+$/.test(digits);
+  if (allDigits && counts.includes(digits.length)) return null;
   const needs = `${prefix} needs ${counts.join(" or ")} digits`;
-  return /^\d+$/.test(digits)
+  return allDigits
     ? `${needs}; ${vat} has ${digits.length}.`
     : `${needs}; ${vat} has other characters.`;
 }
