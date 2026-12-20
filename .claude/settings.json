@@ -24,6 +24,16 @@
             "statusMessage": "Formatting with Prettier"
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/skills/risk-map/hook.mjs\"",
+            "timeout": 10
+          }
+        ]
       }
     ]
   }
