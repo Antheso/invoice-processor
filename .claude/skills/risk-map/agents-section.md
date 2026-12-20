@@ -12,7 +12,7 @@ In the red zone, with or without a skill:
 
 The map is in the red zone itself. You may add entries and move files into the red zone. Moving a file to the green zone, or removing or narrowing a red glob, needs the maintainer's approval, recorded in the PR.
 
-Before opening a PR, run the `risk-map` skill's update mode. A hook adds a red file's entry to your context when you edit it, and CI fails while any file is unmapped.
+Before opening a PR, run the `risk-map` skill's update mode. A hook adds a red file's entry to your context when you edit it with Edit, Write or NotebookEdit (not through the shell), and CI fails while any file is unmapped.
 
 Every PR description opens with a Risk section, from `node .claude/skills/risk-map/classify.mjs --base main` and the code review's Risk check:
 
@@ -21,24 +21,24 @@ Every PR description opens with a Risk section, from `node .claude/skills/risk-m
 
 🔴 **Red zone: review closely**
 
-- `src/rules/vat.ts` (Money and dates): VAT now rounds per line, not per invoice.
-  Invariant: integer cents. Verified: `vat.test.ts` "rounds each line".
-- Trigger, New DB query in `routes/invoices.ts`: scoped by `companyId`; the API test uses another company's id.
+- `src/money/round.ts` (Money and dates): half a cent now rounds to even, not up.
+  Invariant: integer cents. Verified: `round.test.ts` "rounds half a cent to even".
+- Trigger, New DB query in `src/routes/reports.ts`: scoped by the tenant; the API test uses another tenant's id.
 
-🟢 **Green zone: skim**: 9 files (review UI, docs)
+🟢 **Green zone: skim**: 9 files (web UI, docs)
 
 <details><summary>Green files</summary>
 
-- `web/src/InvoiceTable.tsx`
+- `web/src/ReportTable.tsx`
 - …
 
 </details>
 
-🗺️ **Map changes**: added `src/erp/**` to the red zone (new ERP client).
+🗺️ **Map changes**: added `src/payments/**` to the red zone (new payment client).
 
 Risk review: 0 findings (Opus, max).
 ```
 
-- Each red item says what changed, which invariant applies and how it was verified. Unmapped files are listed as red.
+- Each red item says what changed, which invariant applies and how it was verified. Unmapped files, and red files the branch deleted, are listed as red.
 - Map changes are always listed; one that loosens the map says it needs the maintainer's approval.
 - The section ends with the Risk check's result. When nothing red changed, the whole section is one line: "No red-zone changes."

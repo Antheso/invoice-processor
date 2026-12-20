@@ -52,7 +52,7 @@ Red share limit: 60%
 
 ### Money and dates
 - Paths: \`src/money/**\`, \`src/dates.ts\`
-- Paths: \`src/invoice.ts\`
+- Paths: \`src/ledger.ts\`
 - Why: quiet: a wrong amount still looks like an amount
 - Invariants:
   - Integer cents only (AGENTS.md)
@@ -66,13 +66,13 @@ Red share limit: 60%
 
 ## Red triggers
 
-- **New DB query**, anywhere: check it's scoped by \`companyId\`
+- **New DB query**, anywhere: check it's scoped by the tenant
 - **Weakened test**: an assertion removed or loosened
 `);
     assert.deepEqual(map.red, [
       {
         name: "Money and dates",
-        paths: ["src/money/**", "src/dates.ts", "src/invoice.ts"],
+        paths: ["src/money/**", "src/dates.ts", "src/ledger.ts"],
         why: "quiet: a wrong amount still looks like an amount",
         invariants: ["Integer cents only (AGENTS.md)", "Dates are `YYYY-MM-DD` strings"],
       },
@@ -81,7 +81,7 @@ Red share limit: 60%
       { name: "UI", paths: ["web/**"], why: "loud: a bug shows on screen", invariants: [] },
     ]);
     assert.deepEqual(map.triggers, [
-      { name: "New DB query", check: "anywhere: check it's scoped by `companyId`" },
+      { name: "New DB query", check: "anywhere: check it's scoped by the tenant" },
       { name: "Weakened test", check: "an assertion removed or loosened" },
     ]);
     assert.deepEqual(map.riskReview, { model: "fable", effort: "xhigh" });
