@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: "Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes: Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the originating issue/spec asked for?). Runs both reviews in parallel sub-agents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to \"review since X\"."
+description: "Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes: Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the originating issue/spec asked for?), plus a Risk check of the red-zone changes when the repo has a RISK-MAP.md. Runs the reviews in parallel sub-agents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to \"review since X\"."
 ---
 
 Two-axis review of the changes since a fixed point the user supplies:
@@ -8,7 +8,11 @@ Two-axis review of the changes since a fixed point the user supplies:
 - **Standards**: does the code conform to this repo's documented coding standards?
 - **Spec**: does the code faithfully implement the originating issue / spec?
 
-Both axes run as **parallel sub-agents** so they don't pollute each other's context, then this skill aggregates their findings. Start every sub-agent with a fresh context window.
+Plus a third check when the repo has a `RISK-MAP.md` and the change touches its red zone:
+
+- **Risk**: can the red-zone changes be broken? It tries to violate each invariant the map lists for them.
+
+All of them run as **parallel sub-agents** so they don't pollute each other's context, then this skill aggregates their findings. Start every sub-agent with a fresh context window.
 
 Issues are tracked locally, not on GitHub: one Markdown file per ticket under `.scratch/<feature-slug>/issues/<NN>-<slug>.md`. The project spec is `docs/spec.md`.
 
@@ -56,9 +60,17 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 - **Middle Man**: a class or function that mostly just delegates onward. → cut it, call the real target direct.
 - **Refused Bequest**: a subclass or implementer that ignores or overrides most of what it inherits. → drop the inheritance, use composition.
 
-### 4. Spawn both sub-agents in parallel
+### 4. Find the red-zone changes
 
-Issue both sub-agent calls together, in the foreground, and aggregate the reports they return.
+Skip this step, and the Risk check, when the repo has no `RISK-MAP.md`.
+
+1. Run `node .claude/skills/risk-map/classify.mjs --base <fixed-point> --json`. Its `files` say each changed file's zone; red and unmapped files are the red files. Its `map` holds every entry's Why and Invariants, the red triggers and the `riskReview` setting.
+2. Read the diff of the green files against the map's red triggers. Each hunk that hits a trigger joins the red changes, quoted, with the trigger it hits.
+3. With no red files and no trigger hunks, the Risk check is skipped: say "No red-zone changes" in the report.
+
+### 5. Spawn the sub-agents in parallel
+
+Issue all the sub-agent calls together, in the foreground, and aggregate the reports they return.
 
 **Standards sub-agent prompt** should include:
 
@@ -74,11 +86,13 @@ Issue both sub-agent calls together, in the foreground, and aggregate the report
 
 If the spec is missing, skip the Spec sub-agent and note this in the final report.
 
-### 5. Aggregate
+**Risk sub-agent** (only when step 4 found red changes): start it with the `model` and `effort` that the map's `riskReview` names (`opus, max` by default), passed as the Agent tool's parameters. Its prompt is `.claude/skills/risk-map/risk-review.md` in full, plus what that file asks for: the diff of the red files only, the trigger hunks, and the Why and Invariants of every entry those files belong to.
 
-Present the two reports under `## Standards` and `## Spec` headings, verbatim or lightly cleaned. Do **not** merge or rerank findings, because the two axes are deliberately separate (see _Why two axes_).
+### 6. Aggregate
 
-End with a one-line summary: total findings per axis, and the worst issue _within each axis_ (if any). Don't pick a single winner across axes: that's the reranking the separation exists to prevent.
+Present the reports under `## Standards`, `## Spec` and `## Risk` headings, verbatim or lightly cleaned. Do **not** merge or rerank findings, because the axes are deliberately separate (see _Why two axes_). Without red changes, `## Risk` is the line "No red-zone changes".
+
+End with a one-line summary: total findings per axis, and the worst issue _within each axis_ (if any). Don't pick a single winner across axes: that's the reranking the separation exists to prevent. The Risk line also goes at the end of the PR's Risk section ("Risk review: N findings (model, effort)").
 
 ## Why two axes
 
@@ -88,3 +102,5 @@ A change can pass one axis and fail the other:
 - Code that does exactly what the issue asked but breaks the project's conventions → **Spec pass, Standards fail.**
 
 Reporting them separately stops one axis from masking the other.
+
+The Risk check is separate for a different reason: it reads only the red-zone changes, where a bug would be costly and quiet, and its brief is to break them rather than to judge them. A change can pass Standards and Spec and still let a tenant read another's data.
