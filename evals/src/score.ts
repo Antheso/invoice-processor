@@ -97,27 +97,22 @@ export function scoreSet(
     if (!sample) throw new Error(`No extraction result for ${invoice.file}`);
     const want = invoice.fields;
 
+    // A failed extraction has no fields: every check misses, and the failure
+    // is reported once instead of as a mismatch per field.
+    const got = sample.result.ok ? sample.result.fields : null;
     if (!sample.result.ok) {
       const { code, reason } = sample.result.flag;
       score.failures.push({ file: invoice.file, code, reason });
-      for (const field of HEADER_FIELDS) count(field, false);
-      count("lineItems.count", false);
-      for (let i = 0; i < want.lineItems.length; i++) {
-        for (const amount of LINE_AMOUNTS) count(`lineItems.${amount}`, false);
-      }
-      continue;
     }
-
-    const got = sample.result.fields;
     const check = (
       scoreField: string,
       field: string,
       expectedValue: unknown,
       actualValue: unknown,
     ) => {
-      const ok = same(expectedValue, actualValue);
+      const ok = got !== null && same(expectedValue, actualValue);
       count(scoreField, ok);
-      if (!ok) {
+      if (!ok && got !== null) {
         score.mismatches.push({
           file: invoice.file,
           field,
@@ -127,10 +122,10 @@ export function scoreSet(
       }
     };
 
-    for (const field of HEADER_FIELDS) check(field, field, want[field], got[field]);
-    check("lineItems.count", "lineItems.count", want.lineItems.length, got.lineItems.length);
+    for (const field of HEADER_FIELDS) check(field, field, want[field], got?.[field] ?? null);
+    check("lineItems.count", "lineItems.count", want.lineItems.length, got?.lineItems.length ?? null);
     for (const [i, line] of want.lineItems.entries()) {
-      const actualLine = got.lineItems[i];
+      const actualLine = got?.lineItems[i];
       for (const amount of LINE_AMOUNTS) {
         check(
           `lineItems.${amount}`,
