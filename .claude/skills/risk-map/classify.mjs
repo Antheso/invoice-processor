@@ -77,24 +77,20 @@ export function parseMap(text) {
   return map;
 }
 
-/** Thrown for a map that breaks the format. */
-export class MapError extends Error {
-  name = "MapError";
-}
-
 const MAX_TRIGGERS = 5;
 
+/** Throws for a map that breaks the format. */
 function checkMap(map) {
   for (const entry of [...map.red, ...map.green]) {
-    if (entry.paths.length === 0) throw new MapError(`RISK-MAP.md: "${entry.name}" has no paths.`);
+    if (entry.paths.length === 0) throw new Error(`RISK-MAP.md: "${entry.name}" has no paths.`);
   }
   for (const entry of map.red) {
     if (entry.invariants.length === 0) {
-      throw new MapError(`RISK-MAP.md: red entry "${entry.name}" has no invariants.`);
+      throw new Error(`RISK-MAP.md: red entry "${entry.name}" has no invariants.`);
     }
   }
   if (map.triggers.length > MAX_TRIGGERS) {
-    throw new MapError(
+    throw new Error(
       `RISK-MAP.md: at most ${MAX_TRIGGERS} red triggers, found ${map.triggers.length}.`,
     );
   }
