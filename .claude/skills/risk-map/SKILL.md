@@ -71,13 +71,13 @@ Red share limit: 25%
   - **Weakened test**: an assertion removed or loosened, anywhere
   - **Dependency**: a dependency added, removed or changed
 - **Settings.** `Risk review: <model>, <effort>` picks the model and effort of the Risk check (default `opus, max`). `Red share limit: <n>%` is where the red share warning starts (default 25%).
-- **The map guards itself.** It is in the red zone. An agent may add entries and move files into the red zone on its own. Moving a file to the green zone, or removing or narrowing a red glob, needs the maintainer's approval, recorded in the PR.
+- **The map guards itself.** It is in the red zone. An agent may add red entries, move files into the red zone and remove globs that match no file (no file changes zone) on its own. Moving a file to the green zone, an unmapped one included (it counted as red), or removing or narrowing a red glob that matches files, needs the maintainer's approval, recorded in the PR.
 
 ## `init`: create the map and connect it
 
 1. **Survey.** Read the repo's agent instructions, spec and README, then list the files (`git ls-files`) and read each source file's header. Note the repo's hard rules: they become invariants.
 2. **Draft.** Apply the rule file by file, grouping files into entries by the invariant they share. Write narrow red globs, broad green ones (red wins). Map every tracked file, data and docs included.
-3. **Measure.** Write the draft to `RISK-MAP.md` and run `node .claude/skills/risk-map/classify.mjs --all`: no unmapped files, no unused globs, and the red share.
+3. **Measure.** Write the draft outside the repo and run `node .claude/skills/risk-map/classify.mjs --all --map <draft>`: no unmapped files, no unused globs, and the red share. It becomes `RISK-MAP.md` once the maintainer has been through it (step 4).
 4. **Grill the maintainer** on the borderline calls before keeping the map: files where costly or quiet is arguable, stand-ins for outside systems, generated data. Show the red share; if it's above 25%, say what the red zone holds and propose a `Red share limit` a little above today's share, so the warning catches drift instead of firing every run. Ask about the repo's two red triggers.
 5. **Connect.** Add, adapting paths to the repo:
    - the hook, in `.claude/settings.json`: a `PostToolUse` entry with matcher `Edit|Write|NotebookEdit` running `node "$CLAUDE_PROJECT_DIR/.claude/skills/risk-map/hook.mjs"` (timeout 10);
@@ -90,9 +90,10 @@ Red share limit: 25%
 
 Run it before opening a PR, after adding, moving or deleting files, and when a change moves code from one zone to the other.
 
-1. `node .claude/skills/risk-map/classify.mjs --base <base branch>`: the zone of every file the branch changed.
-2. **Map every unmapped file.** Prefer extending an existing entry's globs; add an entry when no invariant fits. New files that do what a red entry guards go red.
-3. **Read the green hunks against the red triggers.** For a green file that hits one, propose either moving that logic into a red module (often the better design: it keeps red code in a few deep modules) or moving the file to the red zone.
-4. `classify.mjs --all`: remove globs that match no file (code that was deleted or moved), and watch the red share.
-5. **Apply what tightens the map; propose what loosens it.** Adding entries and moving files into the red zone needs nobody's approval. Moving files to the green zone, or removing or narrowing a red glob, goes to the maintainer with the reason; write it in the PR's Risk section as needing approval.
-6. Commit the map change on its own (`Update the risk map: …`), so the reviewer sees it apart from the code.
+1. `node .claude/skills/risk-map/classify.mjs --base <base branch>`: the zone and status of every file the branch changed, deleted files and both sides of a move included. A deleted red file is a red change.
+2. **Map every unmapped file** that still exists. Prefer extending an existing entry's globs; add an entry when no invariant fits. New files that do what a red entry guards go red; mapping one to the green zone moves it out of red, so it needs approval (step 6).
+3. **Read the added green files.** A green glob covers new files too, so it can't tell whether a new file does what a red entry guards. Move one that does into the red zone.
+4. **Read the green hunks against the red triggers.** For a green file that hits one, propose either moving that logic into a red module (often the better design: it keeps red code in a few deep modules) or moving the file to the red zone.
+5. `classify.mjs --all`: remove globs that match no file (code that was deleted or moved), and check the red share. Above the map's limit, the report says so: say it in the PR's Risk section, with what the red zone gained.
+6. **Apply what tightens the map; propose what loosens it.** Adding red entries, moving files into the red zone and removing globs that match no file need nobody's approval. Mapping files to the green zone, unmapped ones included, or removing or narrowing a red glob that matches files, goes to the maintainer with the reason; write it in the PR's Risk section as needing approval.
+7. Commit the map change on its own (`Update the risk map: …`), so the reviewer sees it apart from the code.
