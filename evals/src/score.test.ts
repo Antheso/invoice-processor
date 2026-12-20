@@ -203,6 +203,14 @@ describe("scoreSet", () => {
     expect(score.overall).toEqual({ correct: 22, total: 44 });
   });
 
+  it("misses even the fields a failed invoice leaves empty", () => {
+    const noDueDate = { ...FIELDS, dueDate: null };
+    const score = scoreSet([expected("inv-001.pdf", noDueDate)], [failed("inv-001.pdf")]);
+
+    expect(score.fields.dueDate).toEqual({ correct: 0, total: 1 });
+    expect(score.overall).toEqual({ correct: 0, total: 22 });
+  });
+
   it("refuses results that don't line up with the expected values", () => {
     expect(() => scoreSet([expected("inv-001.pdf")], [])).toThrow("inv-001.pdf");
     expect(() =>
