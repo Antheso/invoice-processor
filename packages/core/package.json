@@ -4,14 +4,17 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./extraction": "./src/extraction/index.ts"
   },
   "scripts": {
+    "extract": "tsx scripts/extract.ts",
     "generate-samples": "tsx scripts/generate-samples.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.22.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
