@@ -59,7 +59,8 @@ Red share limit: 60%
 - Paths: `packages/core/src/extraction/**`, `apps/server/src/main.ts`, `apps/server/src/expected-values-extractor*.ts`
 - Paths: `packages/core/src/samples/{render,data,expected,generate}.ts`, `packages/core/src/samples/samples.test.ts`, `packages/core/src/pipeline/expected-flags.test.ts`
 - Paths: `evals/**`, `data/**`
-- Why: guard: answers leaking into extraction, or wrong ground truth, make the eval numbers quietly wrong; invoice text is untrusted input
+- Paths: `packages/core/scripts/extract.ts`, `apps/server/scripts/pipeline.ts`
+- Why: guard: answers leaking into extraction, or wrong ground truth, make the eval numbers quietly wrong; invoice text is untrusted input; the scripts load the API key
 - Invariants:
   - The `Extractor` takes only the PDF bytes; nothing else goes to the model (AGENTS.md, "Keep the evals honest")
   - Nothing in the extraction path reads the expected values; the expected-values extractor runs only with `EXTRACTOR=expected-values`, which only the end-to-end test sets
@@ -80,13 +81,14 @@ Red share limit: 60%
 
 ### Agent config and checks
 
-- Paths: `AGENTS.md`, `CLAUDE.md`, `RISK-MAP.md`, `.claude/**`, `.github/**`, `.gitignore`, `eslint.config.js`, `**/tsconfig*.json`
-- Why: loosening them quietly loosens every other guard
+- Paths: `**/AGENTS.md`, `**/CLAUDE.md`, `RISK-MAP.md`, `docs/spec.md`, `.claude/**`, `.github/**`, `.gitignore`, `eslint.config.js`, `**/tsconfig*.json`
+- Why: loosening them quietly loosens every other guard; the red invariants cite the spec
 - Invariants:
   - Only the maintainer loosens the map, the hooks or the checks; agents may tighten them (AGENTS.md, "Risk map")
   - `.env` stays git-ignored, and the secrets guard keeps denying reads of it (AGENTS.md)
   - CI keeps running typecheck, lint, the tests and the risk map check on every PR
   - TypeScript stays strict (AGENTS.md, "Code conventions")
+  - A change to what the spec says a red invariant cites is a change to that invariant (AGENTS.md, "Risk map", rule 3)
 
 ## Green zone
 
@@ -97,18 +99,18 @@ Red share limit: 60%
 
 ### Mock ERP
 
-- Paths: `apps/server/src/mock-erp/routes*.ts`, `apps/server/src/mock-erp/ledger*.ts`
+- Paths: `apps/server/src/mock-erp/{ledger,routes,routes.test}.ts`
 - Why: a stand-in for an outside system that a real ERP replaces; the DB query trigger covers its SQL (maintainer's call)
 
 ### Sample layout
 
-- Paths: `packages/core/src/samples/{build,labels,random}*.ts`
+- Paths: `packages/core/src/samples/{build,labels,labels.test,random,random.test}.ts`
 - Why: how the sample PDFs look; the expected values are generated from the same data, so the eval stays consistent (maintainer's call)
 
 ### Shared shapes and entry points
 
-- Paths: `packages/core/src/{api,company,index}*.ts`, `packages/core/src/pipeline/{demo,summary,index}*.ts`
-- Paths: `apps/server/src/network.ts`, `apps/server/src/api/pipeline*.ts`
+- Paths: `packages/core/src/{api,company,index,index.test}.ts`, `packages/core/src/pipeline/{demo,demo.test,summary,index}.ts`
+- Paths: `apps/server/src/network.ts`, `apps/server/src/api/{pipeline,pipeline.test}.ts`
 - Why: loud: shapes are checked by the type checker and by Zod on both ends; the pipeline route and the demo paths fail visibly
 
 ### Dev scripts
