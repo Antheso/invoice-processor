@@ -1,5 +1,6 @@
 import type { Flag, FlagSeverity, ReviewEvent } from "@invoice-processor/core";
 import { Chip, List, ListItem, ListItemText, Typography } from "@mui/material";
+import { describeCorrection } from "./fields.ts";
 
 const SEVERITY_STYLES = {
   hard: { label: "Hard", color: "error", variant: "filled", border: "error.main" },
@@ -53,6 +54,8 @@ const describe = (event: ReviewEvent): string => {
     }
     case "rejected":
       return `Rejected: ${event.reason}`;
+    case "corrected":
+      return `Corrected ${event.changes.map(describeCorrection).join("; ")}`;
   }
 };
 

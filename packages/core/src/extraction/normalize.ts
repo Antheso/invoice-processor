@@ -4,13 +4,13 @@ import { toCents, vatAmountFor } from "../money.ts";
 import type { RawExtraction, RawLineItem } from "./schema.ts";
 
 /** Trims and collapses whitespace; a blank string becomes null. */
-function cleanText(text: string | null): string | null {
+export function cleanText(text: string | null): string | null {
   const cleaned = text?.replace(/\s+/g, " ").trim();
   return cleaned ? cleaned : null;
 }
 
 /** VAT numbers and currency codes: no whitespace, upper case. */
-function cleanCode(text: string | null): string | null {
+export function cleanCode(text: string | null): string | null {
   const cleaned = text?.replace(/\s+/g, "").toUpperCase();
   return cleaned ? cleaned : null;
 }

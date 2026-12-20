@@ -1,4 +1,9 @@
-import { approvalBlockers, needsOverrideReason, type InvoiceDetail } from "@invoice-processor/core";
+import {
+  approvalBlockers,
+  EMPTY_FIELDS,
+  needsOverrideReason,
+  type InvoiceDetail,
+} from "@invoice-processor/core";
 import {
   Alert,
   Box,
@@ -13,8 +18,15 @@ import {
 } from "@mui/material";
 import { useState } from "react";
 import { Link as RouterLink, useParams } from "react-router";
-import { approveInvoice, errorMessage, invoicePdfUrl, rejectInvoice } from "../api/client.ts";
+import {
+  approveInvoice,
+  errorMessage,
+  invoicePdfUrl,
+  rejectInvoice,
+  updateInvoiceFields,
+} from "../api/client.ts";
 import { useInvoice } from "../api/useInvoice.ts";
+import { InvoiceFieldsForm } from "./InvoiceFieldsForm.tsx";
 import { InvoiceFieldsView } from "./InvoiceFieldsView.tsx";
 import { FlagList, ReviewHistory } from "./ReviewInfo.tsx";
 import { ReasonDialog } from "./ReasonDialog.tsx";
@@ -25,6 +37,8 @@ type OpenDialog = "approve" | "reject" | null;
 /** What a reviewer sees of a flagged invoice, and the approve / reject actions. */
 function ReviewActions(props: {
   invoice: InvoiceDetail;
+  /** While fields are being edited: approving would post the unsaved old ones. */
+  editing: boolean;
   onDone: (invoice: InvoiceDetail) => void;
 }) {
   const { invoice } = props;
@@ -62,7 +76,7 @@ function ReviewActions(props: {
       <Stack direction="row" spacing={1}>
         <Button
           variant="contained"
-          disabled={blocking.length > 0 || busy}
+          disabled={blocking.length > 0 || busy || props.editing}
           loading={busy && dialog === null}
           aria-describedby={blocking.length > 0 ? "approve-blocked" : undefined}
           onClick={() => (needsReason ? setDialog("approve") : void approve())}
@@ -72,12 +86,17 @@ function ReviewActions(props: {
         <Button
           variant="outlined"
           color="error"
-          disabled={busy}
+          disabled={busy || props.editing}
           onClick={() => setDialog("reject")}
         >
           Reject
         </Button>
       </Stack>
+      {props.editing && (
+        <Typography variant="body2" color="text.secondary">
+          Save or cancel the edit first.
+        </Typography>
+      )}
       {blocking.length > 0 && (
         <Typography id="approve-blocked" variant="body2" color="text.secondary">
           Hard flags block approval: {blocking.map((flag) => flag.code).join(", ")}. Fix the fields
@@ -116,6 +135,7 @@ function ReviewActions(props: {
 export function InvoiceDetailPage() {
   const { id = "" } = useParams();
   const { invoice, loading, error, reload, replace } = useInvoice(id);
+  const [editing, setEditing] = useState(false);
 
   const back = (
     <Link component={RouterLink} to="/invoices">
@@ -172,14 +192,33 @@ export function InvoiceDetailPage() {
             )}
             {invoice.status === "flagged" && (
               <Paper sx={{ p: 2 }}>
-                <ReviewActions invoice={invoice} onDone={replace} />
+                <ReviewActions invoice={invoice} editing={editing} onDone={replace} />
               </Paper>
             )}
             <Paper sx={{ p: 2 }}>
-              <Typography variant="h6" component="h2" gutterBottom>
-                Extracted fields
-              </Typography>
-              {invoice.fields ? (
+              <Stack
+                direction="row"
+                sx={{ alignItems: "center", justifyContent: "space-between", mb: 1 }}
+              >
+                <Typography variant="h6" component="h2">
+                  {editing ? "Edit fields" : "Extracted fields"}
+                </Typography>
+                {invoice.status === "flagged" && !editing && (
+                  <Button size="small" variant="outlined" onClick={() => setEditing(true)}>
+                    Edit fields
+                  </Button>
+                )}
+              </Stack>
+              {editing && invoice.status === "flagged" ? (
+                <InvoiceFieldsForm
+                  fields={invoice.fields ?? EMPTY_FIELDS}
+                  onCancel={() => setEditing(false)}
+                  onSave={async (body) => {
+                    replace(await updateInvoiceFields(invoice.id, body));
+                    setEditing(false);
+                  }}
+                />
+              ) : invoice.fields ? (
                 <InvoiceFieldsView fields={invoice.fields} />
               ) : (
                 <Typography color="text.secondary">No fields: extraction failed.</Typography>

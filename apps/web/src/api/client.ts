@@ -10,6 +10,7 @@ import {
   LedgerListResponseSchema,
   PipelineSummarySchema,
   type ApproveBody,
+  type EditFieldsBody,
   type InvoiceDetail,
   type InvoiceListItem,
   type RejectBody,
@@ -66,18 +67,30 @@ export function invoicePdfUrl(id: string): string {
   return `/api/invoices/${encodeURIComponent(id)}/pdf`;
 }
 
-const postJson = (body: unknown): RequestInit => ({
-  method: "POST",
+const sendJson = (method: "POST" | "PATCH", body: unknown): RequestInit => ({
+  method,
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify(body),
 });
+
+/**
+ * Corrects a flagged invoice's fields (money in cents); answers with the
+ * invoice as the rules now see it, flags and history updated.
+ */
+export function updateInvoiceFields(id: string, body: EditFieldsBody): Promise<InvoiceDetail> {
+  return request(
+    `/api/invoices/${encodeURIComponent(id)}`,
+    InvoiceDetailSchema,
+    sendJson("PATCH", body),
+  );
+}
 
 /** Approves a flagged invoice, which posts it; answers with the updated invoice. */
 export function approveInvoice(id: string, body: ApproveBody): Promise<InvoiceDetail> {
   return request(
     `/api/invoices/${encodeURIComponent(id)}/approve`,
     InvoiceDetailSchema,
-    postJson(body),
+    sendJson("POST", body),
   );
 }
 
@@ -86,7 +99,7 @@ export function rejectInvoice(id: string, body: RejectBody): Promise<InvoiceDeta
   return request(
     `/api/invoices/${encodeURIComponent(id)}/reject`,
     InvoiceDetailSchema,
-    postJson(body),
+    sendJson("POST", body),
   );
 }
 

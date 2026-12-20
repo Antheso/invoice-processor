@@ -2,6 +2,8 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import {
   approvalBlockers,
   ApproveBodySchema,
+  correctInvoice,
+  EditFieldsBodySchema,
   needsOverrideReason,
   postInvoice,
   RejectBodySchema,
@@ -13,16 +15,18 @@ import type { AppDeps } from "../app.ts";
 import { invoiceNotFound, toDetail, type InvoiceParams } from "./invoices.ts";
 
 /**
- * Approving and rejecting flagged invoices. The rules are enforced here, for
- * every caller (the UI, the MCP server):
+ * Correcting, approving and rejecting flagged invoices. The rules are
+ * enforced here, for every caller (the UI, the MCP server):
  *
- * - `400`: malformed body (reject without a reason, a non-string override reason)
+ * - `400`: malformed body (reject without a reason, a non-string override
+ *   reason, edited fields that don't fit the schema)
  * - `404`: no such invoice for the company
  * - `409`: the invoice's state doesn't allow it: not `flagged`, hard flags
  *   remain (`posting_failed` excepted: approving retries the posting), or
  *   another approve / reject of it is in progress
  * - `422`: approving with soft flags but no override reason
- * - `200`: the updated invoice detail. After an approve whose posting failed,
+ * - `200`: the updated invoice detail. After an edit, its flags are the
+ *   rules' fresh verdict on the corrected fields. After an approve whose posting failed,
  *   it is still `flagged`, with a fresh `posting_failed` flag.
  */
 export function reviewRoutes(
@@ -121,6 +125,39 @@ export function reviewRoutes(
     } finally {
       inProgress.delete(key);
     }
+  });
+
+  /**
+   * Corrects the fields: the rules run again and their flags replace the
+   * invoice's; the changes are recorded in the review history, and the
+   * original extraction is left as it was.
+   */
+  api.patch<InvoiceParams>("/invoices/:id", async (request, reply) => {
+    const loaded = reviewable(request, reply, EditFieldsBodySchema);
+    if (!loaded) return reply;
+    const { invoice, body } = loaded;
+    const { companyId, store } = request.scope;
+    const company = store.getCompany(companyId);
+    if (!company) throw new Error(`Unknown company: ${companyId}`);
+
+    const corrected = correctInvoice(
+      invoice,
+      body,
+      {
+        company,
+        suppliers: store.listSuppliers(companyId),
+        invoices: store.listInvoices(companyId),
+      },
+      new Date().toISOString(),
+    );
+    const updated = store.updateInvoice(
+      companyId,
+      invoice.id,
+      { fields: corrected.fields, flags: corrected.flags },
+      corrected.event ?? undefined,
+    );
+    if (!updated) return invoiceNotFound(reply, invoice.id);
+    return toDetail(store, updated);
   });
 
   api.post<InvoiceParams>("/invoices/:id/reject", async (request, reply) => {
