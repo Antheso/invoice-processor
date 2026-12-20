@@ -64,7 +64,7 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 
 Skip this step, and the Risk check, when the repo has no `RISK-MAP.md`.
 
-1. Run `node .claude/skills/risk-map/classify.mjs --base <fixed-point> --json`. Its `files` say each changed file's zone; red and unmapped files are the red files. Its `map` holds every entry's Why and Invariants, the red triggers and the `riskReview` setting.
+1. Run `node .claude/skills/risk-map/classify.mjs --base <fixed-point> --json`. Its `files` say each changed file's zone and status; red and unmapped files are the red files, deleted ones included. Its `map` holds every entry's Why and Invariants, the red triggers and the `riskReview` setting.
 2. Read the diff of the green files against the map's red triggers. Each hunk that hits a trigger joins the red changes, quoted, with the trigger it hits.
 3. With no red files and no trigger hunks, the Risk check is skipped: say "No red-zone changes" in the report.
 
