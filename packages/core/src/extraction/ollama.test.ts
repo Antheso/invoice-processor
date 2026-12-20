@@ -194,6 +194,22 @@ describe("Ollama extractor", () => {
     });
   });
 
+  it("flags extraction_failed when the request times out", async () => {
+    const timeout = new DOMException("The operation was aborted due to timeout", "TimeoutError");
+
+    const result = await extractor(stubFetch(timeout)).extract(pdf);
+
+    expect(result).toMatchObject({
+      ok: false,
+      flag: {
+        code: "extraction_failed",
+        severity: "hard",
+        reason: `Could not reach Ollama at ${BASE_URL}: timed out.`,
+      },
+      rawOutput: null,
+    });
+  });
+
   it("flags extraction_failed without calling Ollama when the PDF can't be read", async () => {
     const fetchImpl = stubFetch();
 
