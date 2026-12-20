@@ -3,8 +3,10 @@
  * server and the web app share one definition; core still has no HTTP code.
  */
 import { z } from "zod";
+import { StoredExtractionSchema } from "./extraction/extractor.ts";
 import { FlagCodeSchema } from "./flags.ts";
-import { CentsSchema, InvoiceStatusSchema } from "./invoice.ts";
+import { CentsSchema, InvoiceSchema, InvoiceStatusSchema } from "./invoice.ts";
+import { ReviewEventSchema } from "./review.ts";
 
 /** One row of `GET /api/invoices`: a summary, without the extraction. */
 export const InvoiceListItemSchema = z.object({
@@ -26,6 +28,36 @@ export type InvoiceListResponse = z.infer<typeof InvoiceListResponseSchema>;
 
 /** The query of `GET /api/invoices`. */
 export const InvoiceListQuerySchema = z.object({ status: InvoiceStatusSchema.optional() });
+
+/**
+ * `GET /api/invoices/:id`, and the answer to approving or rejecting it: the
+ * invoice (fields with line items, status, flags with reasons), its original
+ * extraction and its review history, oldest first.
+ */
+export const InvoiceDetailSchema = InvoiceSchema.extend({
+  extraction: StoredExtractionSchema,
+  history: z.array(ReviewEventSchema),
+});
+export type InvoiceDetail = z.infer<typeof InvoiceDetailSchema>;
+
+/** A reason given by a reviewer: trimmed, and blank counts as none. */
+const ReasonSchema = z
+  .string()
+  .trim()
+  .transform((reason) => (reason === "" ? undefined : reason));
+
+/**
+ * The body of `POST /api/invoices/:id/approve`. `overrideReason` is required
+ * when the invoice has soft flags.
+ */
+export const ApproveBodySchema = z.object({ overrideReason: ReasonSchema.optional() });
+export type ApproveBody = z.input<typeof ApproveBodySchema>;
+
+/** The body of `POST /api/invoices/:id/reject`. */
+export const RejectBodySchema = z.object({
+  reason: z.string().trim().min(1, "A reason is required to reject an invoice."),
+});
+export type RejectBody = z.input<typeof RejectBodySchema>;
 
 /**
  * An error body from the API. `POST /api/pipeline/run` answers with a

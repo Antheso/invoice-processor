@@ -4,6 +4,7 @@ import type { Store } from "@invoice-processor/core/store";
 import { companyScope } from "./api/company-scope.ts";
 import { invoiceRoutes } from "./api/invoices.ts";
 import { pipelineRoutes } from "./api/pipeline.ts";
+import { reviewRoutes } from "./api/review.ts";
 import type { Ledger } from "./mock-erp/ledger.ts";
 import { mockErpRoutes } from "./mock-erp/routes.ts";
 
@@ -24,7 +25,7 @@ export type AppDeps = {
   /** Opens the mock ERP's ledger for one request; closed like the store. */
   openLedger: () => Ledger;
   /**
-   * Where pipeline runs post invoices: the mock ERP over HTTP, so posting
+   * Where pipeline runs and approvals post invoices: the mock ERP over HTTP, so posting
    * only works while the server is listening at its configured address.
    */
   createAccountingClient: () => AccountingClient;
@@ -54,7 +55,8 @@ export function buildApp(deps: AppDeps, options: { logger?: boolean } = {}): Fas
     async (api) => {
       sendJsonError(api);
       companyScope(api, deps);
-      invoiceRoutes(api);
+      invoiceRoutes(api, deps);
+      reviewRoutes(api, deps);
       pipelineRoutes(api, deps);
     },
     { prefix: "/api" },

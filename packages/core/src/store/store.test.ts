@@ -214,4 +214,73 @@ describe("store", () => {
       ],
     });
   });
+
+  it("updates an invoice's status and flags and appends review events, scoped by company", () => {
+    store = openStore(":memory:");
+    store.saveCompany(companyA);
+    store.saveCompany(companyB);
+    const saved = store.insertInvoice(
+      companyA.id,
+      newInvoice({
+        status: "flagged",
+        flags: [{ code: "unknown_supplier", severity: "soft", reason: "Unknown" }],
+      }),
+    );
+
+    expect(
+      store.updateInvoice(
+        companyB.id,
+        saved.id,
+        { status: "rejected" },
+        {
+          type: "rejected",
+          reason: "Not ours",
+          at: "2026-01-21T10:00:00.000Z",
+        },
+      ),
+    ).toBeNull();
+    expect(store.getInvoice(companyA.id, saved.id)?.status).toBe("flagged");
+    expect(store.listReviewEvents(companyA.id, saved.id)).toEqual([]);
+
+    const updated = store.updateInvoice(
+      companyA.id,
+      saved.id,
+      { status: "posted" },
+      {
+        type: "approved",
+        overrideReason: "Known supplier, new VAT number",
+        outcome: "posted",
+        at: "2026-01-21T10:00:00.000Z",
+      },
+    );
+
+    expect(updated).toEqual({ ...saved, status: "posted" });
+    expect(store.getInvoice(companyA.id, saved.id)).toEqual(updated);
+    expect(store.listReviewEvents(companyA.id, saved.id)).toEqual([
+      {
+        type: "approved",
+        overrideReason: "Known supplier, new VAT number",
+        outcome: "posted",
+        at: "2026-01-21T10:00:00.000Z",
+      },
+    ]);
+    expect(store.listReviewEvents(companyB.id, saved.id)).toEqual([]);
+    // The original extraction is untouched.
+    expect(store.getExtraction(companyA.id, saved.id)).toEqual(extraction);
+  });
+
+  it("replaces fields and flags on update", () => {
+    store = openStore(":memory:");
+    store.saveCompany(companyA);
+    const saved = store.insertInvoice(companyA.id, newInvoice({ status: "flagged" }));
+    const flags = [{ code: "posting_failed", severity: "hard", reason: "Down" }] as const;
+
+    const updated = store.updateInvoice(companyA.id, saved.id, {
+      fields: { ...fields, invoiceNumber: "INV-2" },
+      flags: [...flags],
+    });
+
+    expect(updated).toMatchObject({ status: "flagged", flags, fields: { invoiceNumber: "INV-2" } });
+    expect(store.listReviewEvents(companyA.id, saved.id)).toEqual([]);
+  });
 });

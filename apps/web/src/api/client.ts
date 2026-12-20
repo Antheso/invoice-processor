@@ -5,10 +5,14 @@
  */
 import {
   ApiErrorBodySchema,
+  InvoiceDetailSchema,
   InvoiceListResponseSchema,
   LedgerListResponseSchema,
   PipelineSummarySchema,
+  type ApproveBody,
+  type InvoiceDetail,
   type InvoiceListItem,
+  type RejectBody,
   type LedgerEntry,
   type InvoiceStatus,
   type PipelineSummary,
@@ -51,6 +55,39 @@ export async function fetchInvoices(
     signal,
   });
   return invoices;
+}
+
+export function fetchInvoice(id: string, signal?: AbortSignal): Promise<InvoiceDetail> {
+  return request(`/api/invoices/${encodeURIComponent(id)}`, InvoiceDetailSchema, { signal });
+}
+
+/** Where the invoice's original PDF is served (for an `<iframe>`). */
+export function invoicePdfUrl(id: string): string {
+  return `/api/invoices/${encodeURIComponent(id)}/pdf`;
+}
+
+const postJson = (body: unknown): RequestInit => ({
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+});
+
+/** Approves a flagged invoice, which posts it; answers with the updated invoice. */
+export function approveInvoice(id: string, body: ApproveBody): Promise<InvoiceDetail> {
+  return request(
+    `/api/invoices/${encodeURIComponent(id)}/approve`,
+    InvoiceDetailSchema,
+    postJson(body),
+  );
+}
+
+/** Rejects a flagged invoice with a reason; answers with the updated invoice. */
+export function rejectInvoice(id: string, body: RejectBody): Promise<InvoiceDetail> {
+  return request(
+    `/api/invoices/${encodeURIComponent(id)}/reject`,
+    InvoiceDetailSchema,
+    postJson(body),
+  );
 }
 
 export function runPipeline(): Promise<PipelineSummary> {
