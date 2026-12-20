@@ -27,7 +27,7 @@ Node 24 (`.nvmrc`), pnpm.
 | `pnpm test` | Unit, API and component tests |
 | `pnpm lint` / `pnpm typecheck` | ESLint and Prettier check / TypeScript |
 | `pnpm format` | Format the code with Prettier |
-| `pnpm reset` | Clear the database and refill the inbox from the samples |
+| `pnpm run reset` | Clear the database, re-seed the company and suppliers, refill the inbox from all samples |
 | `pnpm generate-samples` | Regenerate sample PDFs and expected values |
 
 Run typecheck, lint and the tests for what you touched before opening a PR.
