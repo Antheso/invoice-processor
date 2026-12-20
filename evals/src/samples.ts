@@ -24,6 +24,29 @@ export function listSamples(samplesDir: string): Sample[] {
 }
 
 /**
+ * An extractor reports a bad document or an API error as a failure; one that
+ * throws has a bug. The eval counts that as a failed extraction too, so one
+ * bad call doesn't throw away the rest of a long run.
+ */
+async function extractSafely(extractor: Extractor, pdf: Uint8Array): Promise<ExtractionResult> {
+  try {
+    return await extractor.extract(pdf);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    return {
+      ok: false,
+      flag: {
+        code: "extraction_failed",
+        severity: "hard",
+        reason: `The extractor threw an error: ${detail}`,
+      },
+      rawOutput: null,
+      metadata: { model: "unknown", promptVersion: "unknown", timestamp: new Date().toISOString() },
+    };
+  }
+}
+
+/**
  * Runs the extractor on every sample, at most `concurrency` at once, and
  * returns the results in sample order. Only the PDF bytes go to the
  * extractor. `onResult` is called as each one finishes, for progress.
@@ -40,7 +63,7 @@ export async function extractSamples(
     while (next < samples.length) {
       const index = next++;
       const { set, file, pdf } = samples[index]!;
-      const result = { set, file, result: await extractor.extract(pdf) };
+      const result = { set, file, result: await extractSafely(extractor, pdf) };
       results[index] = result;
       options.onResult?.(result);
     }

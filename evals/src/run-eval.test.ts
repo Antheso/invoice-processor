@@ -101,6 +101,27 @@ describe("runEval", () => {
     expect(run.scores.dev.overall).toEqual({ correct: 24, total: 24 });
   });
 
+  it("counts an extractor that throws as a failed extraction and goes on with the rest", async () => {
+    const extractor = fakeExtractor();
+    const flaky = {
+      async extract(pdf: Uint8Array) {
+        if (pdf[0] === 2) throw new Error("socket hang up");
+        return extractor.extract(pdf);
+      },
+    };
+
+    const run = await runEval({ extractor: flaky, samples: SAMPLES, loadExpected: () => EXPECTED });
+
+    expect(run.scores.dev.failures).toEqual([
+      {
+        file: "inv-002.pdf",
+        code: "extraction_failed",
+        reason: "The extractor threw an error: socket hang up",
+      },
+    ]);
+    expect(run.scores.holdout.failures).toEqual([]);
+  });
+
   it("runs no more extractions at once than the concurrency allows", async () => {
     const extractor = fakeExtractor();
     let mostAtOnce = 0;
