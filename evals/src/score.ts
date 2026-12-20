@@ -3,7 +3,7 @@
  * `expected.ts` are the only ones that know the answers; the extraction side
  * of the eval (`samples.ts`) never imports them.
  */
-import type { ExpectedInvoice, InvoiceFields, LineItem } from "@invoice-processor/core";
+import type { ExpectedInvoice, FlagCode, InvoiceFields, LineItem } from "@invoice-processor/core";
 import type { SampleResult } from "./samples.ts";
 
 export type Tally = { correct: number; total: number };
@@ -16,7 +16,7 @@ export type Mismatch = {
   actual: unknown;
 };
 
-export type Failure = { file: string; code: string; reason: string };
+export type Failure = { file: string; code: FlagCode; reason: string };
 
 export type SetScore = {
   invoices: number;

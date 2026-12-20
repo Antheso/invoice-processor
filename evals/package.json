@@ -9,8 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@invoice-processor/core": "workspace:*",
-    "zod": "4.6.7"
+    "@invoice-processor/core": "workspace:*"
   },
   "devDependencies": {
     "tsx": "4.23.16"
