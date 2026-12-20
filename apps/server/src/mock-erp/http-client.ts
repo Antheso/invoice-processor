@@ -1,12 +1,12 @@
 import {
   ApiErrorBodySchema,
   LedgerEntrySchema,
+  networkMessage,
   type AccountingClient,
   type PostingResult,
 } from "@invoice-processor/core";
 import { z } from "zod";
 import { COMPANY_HEADER } from "../api/company-scope.ts";
-import { networkMessage } from "../network.ts";
 
 const CreatedSchema = z.object({ entry: LedgerEntrySchema });
 

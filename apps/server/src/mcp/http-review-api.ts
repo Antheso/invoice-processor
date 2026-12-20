@@ -7,10 +7,10 @@ import {
   ApiErrorBodySchema,
   InvoiceDetailSchema,
   InvoiceListResponseSchema,
+  networkMessage,
 } from "@invoice-processor/core";
 import type { z } from "zod";
 import { COMPANY_HEADER } from "../api/company-scope.ts";
-import { networkMessage } from "../network.ts";
 import { ReviewApiError, type ReviewApi } from "./review-api.ts";
 
 /** How long to wait for the API; an approval includes posting to the ERP. */
