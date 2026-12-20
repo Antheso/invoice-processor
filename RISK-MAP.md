@@ -109,8 +109,8 @@ Red share limit: 60%
 
 ### Shared shapes and entry points
 
-- Paths: `packages/core/src/{api,company,index,index.test}.ts`, `packages/core/src/pipeline/{demo,demo.test,summary,index}.ts`
-- Paths: `apps/server/src/network.ts`, `apps/server/src/api/{pipeline,pipeline.test}.ts`
+- Paths: `packages/core/src/{api,company,index,index.test,network}.ts`, `packages/core/src/pipeline/{demo,demo.test,summary,index}.ts`
+- Paths: `apps/server/src/api/{pipeline,pipeline.test}.ts`
 - Why: loud: shapes are checked by the type checker and by Zod on both ends; the pipeline route and the demo paths fail visibly
 
 ### Dev scripts
