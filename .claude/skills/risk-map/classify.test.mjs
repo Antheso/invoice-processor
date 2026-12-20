@@ -224,29 +224,57 @@ describe("the classify command", () => {
     assert.deepEqual(json.map.red[0].invariants, ["Integer cents only"]);
   });
 
-  it("with --base, covers what the branch changed: committed, uncommitted and untracked, not deleted", () => {
+  it("with --base, covers everything the branch changed: committed, uncommitted, untracked, deleted and both sides of a move", () => {
     const dir = makeRepo({
       "RISK-MAP.md": REPO_MAP,
       "src/a.ts": "",
-      "src/b.ts": "",
+      "src/b.ts": "the same content on both sides of the move",
+      "src/c.test.ts": "",
       "web/c.ts": "",
-      "web/d.ts": "",
+      "tools/old.ts": "",
     });
     git(dir, "switch", "-q", "-c", "feature");
     write(dir, { "src/a.ts": "changed and committed" });
     git(dir, "commit", "-q", "-am", "change a");
     write(dir, { "web/c.ts": "changed, not committed", "tools/new.ts": "untracked" });
-    git(dir, "rm", "-q", "web/d.ts");
+    git(dir, "rm", "-q", "src/c.test.ts", "tools/old.ts");
+    git(dir, "mv", "src/b.ts", "web/b.ts");
 
     const json = JSON.parse(run(dir, "--base", "main", "--json").stdout);
     assert.deepEqual(
-      json.files.map((file) => [file.path, file.zone]),
+      json.files.map((file) => [file.path, file.zone, file.status]),
       [
-        ["src/a.ts", "red"],
-        ["tools/new.ts", "unmapped"],
-        ["web/c.ts", "green"],
+        ["src/a.ts", "red", "modified"],
+        ["src/b.ts", "red", "deleted"],
+        ["src/c.test.ts", "red", "deleted"],
+        ["tools/new.ts", "unmapped", "added"],
+        ["tools/old.ts", "unmapped", "deleted"],
+        ["web/b.ts", "green", "added"],
+        ["web/c.ts", "green", "modified"],
       ],
     );
+    assert.match(
+      run(dir, "--base", "main").stdout,
+      /^red\s+src\/c\.test\.ts\s+Money \(deleted\)$/m,
+    );
+  });
+
+  it("with --base --check, fails on an added unmapped file but not on a deleted one", () => {
+    const dir = makeRepo({ "RISK-MAP.md": REPO_MAP, "src/a.ts": "", "tools/old.ts": "" });
+    git(dir, "switch", "-q", "-c", "feature");
+    git(dir, "rm", "-q", "tools/old.ts");
+    assert.equal(run(dir, "--base", "main", "--check").status, 0);
+    write(dir, { "tools/new.ts": "" });
+    assert.equal(run(dir, "--base", "main", "--check").status, 1);
+  });
+
+  it("reads the map from --map, e.g. a draft kept outside the repo", () => {
+    const dir = makeRepo({ "src/a.ts": "" });
+    const draft = makeRepo({ "draft.md": REPO_MAP });
+    const result = run(dir, "--all", "--json", "--map", join(draft, "draft.md"));
+    assert.deepEqual(JSON.parse(result.stdout).files, [
+      { path: "src/a.ts", zone: "red", entries: ["Money"] },
+    ]);
   });
 
   it("exits 2 with the reason when the map breaks the format", () => {

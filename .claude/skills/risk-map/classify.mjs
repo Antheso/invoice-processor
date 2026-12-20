@@ -6,9 +6,11 @@
  * Usage, from anywhere in the repo:
  *   node classify.mjs --all              every file git tracks or would track
  *   node classify.mjs --base <ref>       files changed since the merge base with <ref>,
- *                                        uncommitted and untracked ones included
+ *                                        uncommitted, untracked and deleted ones included,
+ *                                        each with its status (added, modified, deleted)
  *   node classify.mjs <file>...          the given files
- * Options: --check (exit 1 if a file is unmapped), --json, --map <path>.
+ * Options: --check (exit 1 if a file that still exists is unmapped), --json,
+ * --map <path> (read another map, e.g. a draft).
  * A map that breaks the format exits 2.
  */
 import { execFileSync } from "node:child_process";
@@ -111,19 +113,31 @@ export function classify(map, path) {
 
 const lines = (output) => output.split("\n").filter(Boolean);
 
-/** The files of the repo at `root` that a run covers, repo-relative, sorted. */
+const STATUS = { A: "added", D: "deleted" };
+
+/**
+ * The files of the repo at `root` that a run covers, repo-relative, sorted.
+ * With `--base`, each also has a status: a deleted file is still a change to
+ * its zone, and a move is a deletion plus an addition (no rename detection),
+ * so red code moved into a green folder shows on both sides.
+ */
 function filesToClassify(root, options) {
   const git = (...args) => lines(execFileSync("git", args, { cwd: root, encoding: "utf8" }));
   const untracked = () => git("ls-files", "--others", "--exclude-standard");
   let files;
-  if (options.all) files = [...git("ls-files", "--cached"), ...untracked()];
+  if (options.all)
+    files = [...git("ls-files", "--cached"), ...untracked()].map((path) => ({ path }));
   else if (options.base) {
     files = [
-      ...git("diff", "--name-only", "--diff-filter=d", "--merge-base", options.base),
-      ...untracked(),
+      ...git("diff", "--name-status", "--no-renames", "--merge-base", options.base).map((line) => {
+        const [code, path] = line.split("\t");
+        return { path, status: STATUS[code[0]] ?? "modified" };
+      }),
+      ...untracked().map((path) => ({ path, status: "added" })),
     ];
-  } else files = options.files.map((file) => relative(root, resolve(file)));
-  return [...new Set(files)].sort();
+  } else files = options.files.map((file) => ({ path: relative(root, resolve(file)) }));
+  const byPath = new Map(files.map((file) => [file.path, file]));
+  return [...byPath.values()].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
 }
 
 function parseArgs(argv) {
@@ -170,9 +184,10 @@ const unusedGlobs = (map, results) =>
 
 function report(results, summary) {
   const width = Math.max(...results.map((result) => result.path.length), 0);
-  const out = results.map(({ path, zone, entries }) =>
-    `${zone.padEnd(9)} ${path.padEnd(width)}  ${entries.join(", ")}`.trimEnd(),
-  );
+  const out = results.map(({ path, zone, entries, status }) => {
+    const note = status && status !== "modified" ? ` (${status})` : "";
+    return `${zone.padEnd(9)} ${path.padEnd(width)}  ${entries.join(", ")}${note}`.trimEnd();
+  });
   const count = (zone) => results.filter((result) => result.zone === zone).length;
   out.push("", `${count("red")} red, ${count("green")} green, ${count("unmapped")} unmapped.`);
   if (count("unmapped") > 0) {
@@ -203,9 +218,9 @@ function main(argv) {
     console.error(error instanceof Error ? error.message : String(error));
     return 2;
   }
-  const results = filesToClassify(root, options).map((path) => {
+  const results = filesToClassify(root, options).map(({ path, status }) => {
     const { zone, entries } = classify(map, path);
-    return { path, zone, entries: entries.map((entry) => entry.name) };
+    return { path, zone, entries: entries.map((entry) => entry.name), ...(status && { status }) };
   });
   const summary = options.all
     ? { redShare: redShare(map, results), unusedGlobs: unusedGlobs(map, results) }
@@ -215,7 +230,11 @@ function main(argv) {
       ? JSON.stringify({ files: results, ...summary, map }, null, 2)
       : report(results, summary),
   );
-  return options.check && results.some((result) => result.zone === "unmapped") ? 1 : 0;
+  // A deleted file needs no mapping; one that's still there does.
+  const unmapped = results.filter(
+    (result) => result.zone === "unmapped" && result.status !== "deleted",
+  );
+  return options.check && unmapped.length > 0 ? 1 : 0;
 }
 
 const invokedDirectly =
