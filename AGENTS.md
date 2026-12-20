@@ -24,7 +24,7 @@ Node 24 (`.nvmrc`), pnpm.
 | `pnpm run pipeline` | Process new PDFs in the inbox and post the clean ones to the mock ERP; needs the server (`pnpm dev`) running, or they are flagged `posting_failed` (`pnpm pipeline` is a pnpm built-in) |
 | `pnpm eval` | Run the extraction eval (needs `ANTHROPIC_API_KEY`) |
 | `pnpm --silent mcp` | The MCP server over stdio (needs `COMPANY_ID` and the server running) |
-| `pnpm run extract <pdf>` | Extract one PDF with Claude and print the result (needs `ANTHROPIC_API_KEY`) |
+| `pnpm run extract <pdf>` | Extract one PDF and print the result (Claude, needs `ANTHROPIC_API_KEY`; or a local model with `EXTRACTOR=ollama`) |
 | `pnpm test` | Unit, API and component tests |
 | `pnpm test:e2e` | The Playwright test of the main demo path (local only; stop `pnpm dev` first) |
 | `pnpm lint` / `pnpm typecheck` | ESLint and Prettier check / TypeScript |

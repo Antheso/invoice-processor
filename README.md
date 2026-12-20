@@ -43,7 +43,7 @@ flowchart LR
 
 ## Tech stack
 
-TypeScript (strict) · Node.js 24 · pnpm workspace · Fastify · React + Vite + MUI · Zod · Claude API · SQLite (`node:sqlite`) · MCP TypeScript SDK · pdfkit · Vitest · React Testing Library · Playwright
+TypeScript (strict) · Node.js 24 · pnpm workspace · Fastify · React + Vite + MUI · Zod · Claude API (or a local model via Ollama) · pdf.js · SQLite (`node:sqlite`) · MCP TypeScript SDK · pdfkit · Vitest · React Testing Library · Playwright
 
 ```
 packages/core   schemas, rules, extraction, store, pipeline
@@ -59,7 +59,7 @@ Requires Node.js 24 (see `.nvmrc`) and pnpm.
 
 ```bash
 pnpm install
-cp .env.example .env        # add your ANTHROPIC_API_KEY (needed for extract and pipeline)
+cp .env.example .env        # add your ANTHROPIC_API_KEY, or use a local model (see below)
 pnpm dev                    # API on http://127.0.0.1:3000, review UI on http://localhost:5173
 ```
 
@@ -78,10 +78,10 @@ pnpm test
 | `pnpm test:e2e` | The Playwright end-to-end test of the main demo path (local only, see below) |
 | `pnpm lint` / `pnpm typecheck` | ESLint and Prettier / TypeScript |
 | `pnpm format` | Format the code with Prettier |
-| `pnpm run pipeline` | Process new PDFs in `data/inbox/`, post the clean ones to the mock ERP and print a summary (already-processed files are skipped; needs `ANTHROPIC_API_KEY`, and the server running to post) |
+| `pnpm run pipeline` | Process new PDFs in `data/inbox/`, post the clean ones to the mock ERP and print a summary (already-processed files are skipped; needs `ANTHROPIC_API_KEY` or a local model, and the server running to post) |
 | `pnpm eval` | Score extraction against the expected values (dev and holdout) |
 | `pnpm --silent mcp` | The MCP server over stdio, for Claude Code or Claude Desktop (see below; needs `COMPANY_ID`) |
-| `pnpm run extract <pdf>` | Extract one invoice PDF with Claude and print the result (needs `ANTHROPIC_API_KEY`) |
+| `pnpm run extract <pdf>` | Extract one invoice PDF and print the result (needs `ANTHROPIC_API_KEY` or a local model) |
 | `pnpm run reset` | Clear the database, re-seed the company and suppliers, and refill the inbox from all samples |
 | `pnpm generate-samples` | Regenerate the sample invoices |
 
@@ -96,6 +96,22 @@ All sample data is generated and fake. `pnpm generate-samples` (seeded, reproduc
 - `evals/expected/dev.json` and `evals/expected/holdout.json`: the expected fields and flags per invoice
 
 The output is committed; a test fails if it is out of date with the generator.
+
+### Extracting with a local model (Ollama)
+
+Without an Anthropic API key, extraction can run on a local vision model served by [Ollama](https://ollama.com), on this machine or another one on your network. Set in `.env`:
+
+```bash
+EXTRACTOR=ollama
+OLLAMA_BASE_URL=http://127.0.0.1:11434   # or the other machine, e.g. http://192.168.0.10:11434
+OLLAMA_MODEL=qwen3-vl:8b                 # the model must read images
+```
+
+Each PDF page is rendered to an image and sent with the same prompt and output schema as Claude gets; the output goes through the same validation, retry and flags. `pnpm run extract`, `pnpm run pipeline` and the UI's "Run pipeline" all use it. Restart `pnpm dev` after changing `.env`.
+
+On the machine running Ollama, pull the model (`ollama pull qwen3-vl:8b`). To reach it from another machine, start Ollama with `OLLAMA_HOST=0.0.0.0` and allow port 11434 through its firewall for your local network only. Ollama has no authentication, so never expose that port to the internet.
+
+Expect it to be slower and less accurate than Claude. With `qwen3-vl:8b` on a consumer GPU, 8 of the 10 dev invoices came out fully right, in 10 to 60 seconds each; one had a wrong diacritic in the supplier name, and on one the model kept thinking until it hit the output cap and was flagged `extraction_invalid` after about 3 minutes. The validation rules still catch wrong totals, because the model never decides whether an invoice is valid.
 
 ### End-to-end test
 
