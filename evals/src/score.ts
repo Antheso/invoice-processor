@@ -1,18 +1,10 @@
 /**
  * Scores extractions against the expected values. This module and
  * `expected.ts` are the only ones that know the answers; the extraction side
- * of the eval (`samples.ts`, `run-eval.ts`) never imports them.
+ * of the eval (`samples.ts`) never imports them.
  */
-import type {
-  ExpectedInvoice,
-  ExtractionResult,
-  InvoiceFields,
-  LineItem,
-  SampleSet,
-} from "@invoice-processor/core";
-
-/** What the extractor returned for one sample PDF. */
-export type SampleResult = { set: SampleSet; file: string; result: ExtractionResult };
+import type { ExpectedInvoice, InvoiceFields, LineItem } from "@invoice-processor/core";
+import type { SampleResult } from "./samples.ts";
 
 export type Tally = { correct: number; total: number };
 

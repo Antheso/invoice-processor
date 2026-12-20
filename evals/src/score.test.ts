@@ -1,6 +1,7 @@
 import type { ExpectedInvoice, ExtractionResult, InvoiceFields } from "@invoice-processor/core";
 import { describe, expect, it } from "vitest";
-import { scoreSet, type SampleResult } from "./score.ts";
+import type { SampleResult } from "./samples.ts";
+import { scoreSet } from "./score.ts";
 
 const FIELDS: InvoiceFields = {
   supplierName: "UAB Testo tiekėjas",
