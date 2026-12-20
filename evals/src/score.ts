@@ -123,7 +123,12 @@ export function scoreSet(
     };
 
     for (const field of HEADER_FIELDS) check(field, field, want[field], got?.[field] ?? null);
-    check("lineItems.count", "lineItems.count", want.lineItems.length, got?.lineItems.length ?? null);
+    check(
+      "lineItems.count",
+      "lineItems.count",
+      want.lineItems.length,
+      got?.lineItems.length ?? null,
+    );
     for (const [i, line] of want.lineItems.entries()) {
       const actualLine = got?.lineItems[i];
       for (const amount of LINE_AMOUNTS) {
