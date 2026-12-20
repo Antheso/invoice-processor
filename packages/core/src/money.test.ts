@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isWholePercentage, toCents, vatAmountFor } from "./money.ts";
+import { formatEuros, isWholePercentage, toCents, vatAmountFor } from "./money.ts";
 
 describe("toCents", () => {
   it.each([
@@ -64,5 +64,17 @@ describe("isWholePercentage", () => {
     for (const rate of [0.21, 9.5, -1, 101, Number.NaN]) {
       expect(isWholePercentage(rate), String(rate)).toBe(false);
     }
+  });
+});
+
+describe("formatEuros", () => {
+  it.each([
+    [420, "4.20 €"],
+    [5, "0.05 €"],
+    [0, "0.00 €"],
+    [214370, "2143.70 €"],
+    [-418, "-4.18 €"],
+  ])("formats %i cents as %s", (cents, text) => {
+    expect(formatEuros(cents)).toBe(text);
   });
 });
