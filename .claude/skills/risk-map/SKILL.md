@@ -63,7 +63,7 @@ Red share limit: 25%
 ```
 
 - **Entries.** Each has a name (`###`), one or more `- Paths:` lines of backticked globs, and a `- Why:` naming the part of the rule that applies. Red entries also have `- Invariants:`: short sentences a reviewer can check against a diff. They cite the repo's docs (AGENTS.md, the spec) instead of restating them.
-- **Globs** follow Node's `path.matchesGlob`: `*`, `**`, `?`, `{a,b}`, `[…]`. Like the shell, `*` and `**` don't match a name that starts with a dot: spell the dot (`.github/**`). Name tests next to their code with the same glob (`src/money*.ts` covers `money.test.ts`).
+- **Globs** follow Node's `path.matchesGlob`: `*`, `**`, `?`, `{a,b}`, `[…]`. Like the shell, `*` and `**` don't match a name that starts with a dot: spell the dot (`.github/**`). Name tests next to their code with the same glob (`src/money*.ts` covers `money.test.ts`). A green glob also covers every file added later, so in a folder that holds red files too, name the green files exactly (`src/{api,api.test}.ts`); keep broad green globs for folders that are green as a whole.
 - **Red wins** when a file matches both zones, so a broad green glob (`**/*.md`) can't hide a red file, and order doesn't matter. The cost: no green carve-outs inside a red folder; write narrower red globs instead.
 - **No catch-all.** A file that matches neither zone is **unmapped**. Every step treats it as red until a PR maps it, and CI fails while any file is unmapped.
 - **Red triggers**: at most five. Each says what makes it fire and what to check. A hunk that hits one is red wherever its file is; agents apply them by reading the diff (the classifier only lists them). Start from these three, plus up to two for the repo:
@@ -76,7 +76,7 @@ Red share limit: 25%
 ## `init`: create the map and connect it
 
 1. **Survey.** Read the repo's agent instructions, spec and README, then list the files (`git ls-files`) and read each source file's header. Note the repo's hard rules: they become invariants.
-2. **Draft.** Apply the rule file by file, grouping files into entries by the invariant they share. Write narrow red globs, broad green ones (red wins). Map every tracked file, data and docs included.
+2. **Draft.** Apply the rule file by file, grouping files into entries by the invariant they share. Write red globs that cover each file's tests, and broad green globs only for folders that are green as a whole (see Globs). Map every tracked file, data and docs included.
 3. **Measure.** Write the draft outside the repo and run `node .claude/skills/risk-map/classify.mjs --all --map <draft>`: no unmapped files, no unused globs, and the red share. It becomes `RISK-MAP.md` once the maintainer has been through it (step 4).
 4. **Grill the maintainer** on the borderline calls before keeping the map: files where costly or quiet is arguable, stand-ins for outside systems, generated data. Show the red share; if it's above 25%, say what the red zone holds and propose a `Red share limit` a little above today's share, so the warning catches drift instead of firing every run. Ask about the repo's two red triggers.
 5. **Connect.** Add, adapting paths to the repo:
