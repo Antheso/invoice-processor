@@ -4,9 +4,10 @@ import { randomUUID } from "node:crypto";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { makeRepo } from "./test-repo.mjs";
+import { git, makeRepo, tempDir, write } from "./test-repo.mjs";
 
 const HOOK = join(dirname(fileURLToPath(import.meta.url)), "hook.mjs");
+const STATE = tempDir();
 
 const MAP = `## Red zone
 ### Money
@@ -23,7 +24,7 @@ const MAP = `## Red zone
 `;
 
 /** Runs the hook as Claude Code does after an edit, and returns its exit code and parsed output. */
-function edit(dir, filePath, { session = randomUUID(), agent, tool = "Edit" } = {}) {
+function edit(dir, filePath, { session = randomUUID(), agent, tool = "Edit", state = STATE } = {}) {
   const pathKey = tool === "NotebookEdit" ? "notebook_path" : "file_path";
   const payload = {
     session_id: session,
@@ -35,7 +36,7 @@ function edit(dir, filePath, { session = randomUUID(), agent, tool = "Edit" } = 
   };
   const result = spawnSync(process.execPath, [HOOK], {
     input: JSON.stringify(payload),
-    env: { ...process.env, CLAUDE_PROJECT_DIR: dir },
+    env: { ...process.env, CLAUDE_PROJECT_DIR: dir, RISK_MAP_HOOK_STATE_DIR: state },
     encoding: "utf8",
   });
   return {
@@ -43,6 +44,13 @@ function edit(dir, filePath, { session = randomUUID(), agent, tool = "Edit" } = 
     context: result.stdout ? JSON.parse(result.stdout).hookSpecificOutput : null,
     stderr: result.stderr,
   };
+}
+
+/** The five red-zone rules of agents-section.md, in order. */
+function assertRules(text) {
+  assert.match(text, /^Red-zone rules:\n1\. Before editing a red file, read its map entry\./m);
+  assert.match(text, /^2\. Write tests first: /m);
+  assert.match(text, /^5\. Never weaken or delete a red test without saying so in the PR\.$/m);
 }
 
 describe("the red-zone hook", () => {
@@ -53,7 +61,7 @@ describe("the red-zone hook", () => {
     assert.equal(context.hookEventName, "PostToolUse");
     assert.match(context.additionalContext, /src\/money\/cents\.ts is in the red zone: Money/);
     assert.match(context.additionalContext, /- Integer cents only\n- Decimals converted once/);
-    assert.match(context.additionalContext, /test first/i);
+    assertRules(context.additionalContext);
   });
 
   it("reminds once per file in a session, and again in a sub-agent or another session", () => {
@@ -68,13 +76,30 @@ describe("the red-zone hook", () => {
     assert.ok(edit(dir, a).context);
   });
 
+  it("still reminds on every edit when it can't save what it told", () => {
+    const dir = makeRepo({ "RISK-MAP.md": MAP, "src/money/a.ts": "" });
+    const state = join(tempDir(), "a-file-not-a-folder");
+    write(dirname(state), { "a-file-not-a-folder": "" });
+    const session = randomUUID();
+    const a = join(dir, "src/money/a.ts");
+    assert.match(edit(dir, a, { session, state }).context.additionalContext, /red zone: Money/);
+    assert.match(edit(dir, a, { session, state }).context.additionalContext, /red zone: Money/);
+  });
+
+  it("reads the map of the repo the edited file is in, e.g. a worktree inside the project", () => {
+    const dir = makeRepo({ "RISK-MAP.md": MAP, "src/money/a.ts": "" });
+    git(dir, "worktree", "add", "-q", ".claude/worktrees/x");
+    const { context } = edit(dir, join(dir, ".claude/worktrees/x/src/money/a.ts"));
+    assert.match(context.additionalContext, /^src\/money\/a\.ts is in the red zone: Money/);
+  });
+
   it("treats a file the map doesn't cover as red until a PR maps it, notebooks included", () => {
     const dir = makeRepo({ "RISK-MAP.md": MAP, "tools/new.ts": "", "notes/a.ipynb": "{}" });
     const { context } = edit(dir, join(dir, "tools/new.ts"));
     assert.match(context.additionalContext, /tools\/new\.ts isn't in RISK-MAP\.md/);
     assert.match(context.additionalContext, /counts as red until/);
     assert.match(context.additionalContext, /update mode/);
-    assert.match(context.additionalContext, /test first/i);
+    assertRules(context.additionalContext);
     const notebook = edit(dir, join(dir, "notes/a.ipynb"), { tool: "NotebookEdit" });
     assert.match(notebook.context.additionalContext, /notes\/a\.ipynb isn't in RISK-MAP\.md/);
   });
