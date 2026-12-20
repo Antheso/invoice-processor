@@ -71,4 +71,6 @@ Tickets are local files under `.scratch/<feature>/issues/` (git-ignored). For ea
 
 CI runs typecheck, lint, unit and component tests on every PR. Evals and the Playwright test run locally.
 
+Project hooks (`.claude/settings.json`, scripts in `.claude/hooks/`) format every file an agent edits or writes with Prettier, and deny any tool call that reads `.env` (or names it in a shell command) or prints the API key. Don't work around the secrets guard; ask the maintainer instead.
+
 Project skills live in `.claude/skills/` (`to-tickets`, `implement`, `tdd`, `code-review`, `codebase-design`, `grilling`).
