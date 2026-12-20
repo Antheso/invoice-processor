@@ -77,7 +77,7 @@ pnpm test
 | `pnpm test` | Unit, API and component tests |
 | `pnpm lint` / `pnpm typecheck` | ESLint and Prettier / TypeScript |
 | `pnpm format` | Format the code with Prettier |
-| `pnpm run pipeline` | Process new PDFs in `data/inbox/` and print a summary (already-processed files are skipped; needs `ANTHROPIC_API_KEY`) |
+| `pnpm run pipeline` | Process new PDFs in `data/inbox/`, post the clean ones to the mock ERP and print a summary (already-processed files are skipped; needs `ANTHROPIC_API_KEY`, and the server running to post) |
 | `pnpm eval` | Score extraction against the expected values (dev and holdout) |
 | `pnpm run extract <pdf>` | Extract one invoice PDF with Claude and print the result (needs `ANTHROPIC_API_KEY`) |
 | `pnpm run reset` | Clear the database, re-seed the company and suppliers, and refill the inbox from all samples |
@@ -85,7 +85,7 @@ pnpm test
 
 `eval` is a placeholder for now: it prints "not implemented yet" and exits with an error until its feature lands. Use `pnpm run pipeline`, because `pnpm pipeline` is a built-in pnpm command.
 
-A demo run: `pnpm run reset`, then `pnpm run pipeline`. The database is `data/invoice-processor.db` and the inbox `data/inbox/` (both git-ignored); set `DATABASE_PATH` or `INBOX_DIR` in `.env` to use others. Until posting lands, invoices without flags stay in the interim `ready` status ("ready to post").
+A demo run: `pnpm run reset`, then `pnpm run pipeline`. The database is `data/invoice-processor.db` and the inbox `data/inbox/` (both git-ignored); set `DATABASE_PATH` or `INBOX_DIR` in `.env` to use others. Invoices without flags are posted to the mock ERP over HTTP (`ERP_BASE_URL`, by default the local server's `/mock-erp`) and end up `posted`; the Ledger tab shows what it received. The mock ERP runs inside the server, so start `pnpm dev` before `pnpm run pipeline`: without it, the clean invoices are flagged `posting_failed` ("the ERP could not be reached") instead. The "Run pipeline" button in the UI always has the server running.
 
 All sample data is generated and fake. `pnpm generate-samples` (seeded, reproducible) writes:
 

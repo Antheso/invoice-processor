@@ -7,6 +7,9 @@ import { invalidVatFormat, missingVatNumber, unknownSupplier } from "./supplier-
 import { totalsMismatch } from "./totals-mismatch.ts";
 import { wrongBuyer } from "./wrong-buyer.ts";
 
+export { normalizeInvoiceNumber } from "./duplicate.ts";
+export { normalizeVatNumber } from "./vat-number.ts";
+
 /** What a rule may look at besides the invoice itself. */
 export type RuleContext = {
   company: Company;

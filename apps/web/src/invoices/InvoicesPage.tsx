@@ -23,7 +23,7 @@ function summarize(summary: PipelineSummary): string {
   const count = (status: InvoiceStatus) =>
     summary.processed.filter((file) => file.status === status).length;
   return (
-    `Processed ${summary.processed.length}: ${count("ready")} ready to post, ` +
+    `Processed ${summary.processed.length}: ${count("posted")} posted, ` +
     `${count("flagged")} flagged. Skipped ${summary.skipped.length}.`
   );
 }

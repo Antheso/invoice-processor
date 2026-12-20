@@ -12,7 +12,6 @@
   "scripts": {
     "extract": "tsx scripts/extract.ts",
     "generate-samples": "tsx scripts/generate-samples.ts",
-    "pipeline": "tsx scripts/pipeline.ts",
     "reset": "tsx scripts/reset.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"

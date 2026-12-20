@@ -1,4 +1,5 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import { postInvoice, type AccountingClient } from "../accounting.ts";
 import type { ExtractionResult, Extractor } from "../extraction/extractor.ts";
 import { PROMPT_VERSION } from "../extraction/prompt.ts";
 import type { InvoiceStatus } from "../invoice.ts";
@@ -17,6 +18,8 @@ export type PipelineOptions = {
   companyId: string;
   /** The input folder; only PDFs directly inside it are read. */
   inboxDir: string;
+  /** Where invoices without flags are posted. */
+  accounting: AccountingClient;
   /** Maximum concurrent extractions (default 3). */
   concurrency?: number;
   /** The rules to run (default: all of them). */
@@ -75,15 +78,22 @@ async function extractSafely(extractor: Extractor, pdf: Uint8Array): Promise<Ext
 
 /**
  * Processes every new PDF in the inbox for one company: extracts it, runs the
- * rules and stores the invoice with its original extraction. Files whose
+ * rules, posts an invoice without flags through the accounting client, and
+ * stores the invoice with its original extraction: `posted`, or `flagged`
+ * (a failed posting adds `posting_failed`). Files whose
  * SHA-256 was already processed for the company are skipped.
  *
  * Files are handled in file-name order. Extraction runs concurrently, but
  * invoices are stored (and rules see earlier invoices) strictly in that
  * order, so results don't depend on which extraction finishes first.
+ *
+ * An invoice is posted before it is stored (under the id it will be stored
+ * with), so it is never stored as `posted` without a ledger entry. Should the
+ * process stop in between, the next run extracts the file again and the ERP
+ * refuses the repeat as a duplicate, which flags it for review.
  */
 export async function runPipeline(options: PipelineOptions): Promise<PipelineSummary> {
-  const { store, extractor, companyId, inboxDir } = options;
+  const { store, extractor, companyId, inboxDir, accounting } = options;
   const company = store.getCompany(companyId);
   if (!company) throw new Error(`Unknown company: ${companyId}`);
   const suppliers = store.listSuppliers(companyId);
@@ -122,8 +132,19 @@ export async function runPipeline(options: PipelineOptions): Promise<PipelineSum
           options.rules ?? defaultRules,
         )
       : [result.flag];
-    const status: InvoiceStatus = flags.length > 0 ? "flagged" : "ready";
+    const id = randomUUID();
+    let status: InvoiceStatus = "flagged";
+    if (result.ok && flags.length === 0) {
+      const outcome = await postInvoice(
+        accounting,
+        { companyId, id, fields: result.fields },
+        suppliers,
+      );
+      status = outcome.status;
+      if (outcome.status === "flagged") flags.push(outcome.flag);
+    }
     const invoice = store.insertInvoice(companyId, {
+      id,
       fileName: file.fileName,
       sha256: file.sha256,
       fields: result.ok ? result.fields : null,
@@ -139,7 +160,7 @@ export async function runPipeline(options: PipelineOptions): Promise<PipelineSum
 
 /** The summary the `pipeline` command prints. */
 export function formatSummary(summary: PipelineSummary): string {
-  const ready = summary.processed.filter((file) => file.status === "ready");
+  const posted = summary.processed.filter((file) => file.status === "posted");
   const flagged = summary.processed.filter((file) => file.status === "flagged");
   return [
     `Processed: ${summary.processed.length}`,
@@ -147,8 +168,8 @@ export function formatSummary(summary: PipelineSummary): string {
     ...summary.skipped
       .filter((file) => file.reason !== "already_processed")
       .map((file) => `  ${file.fileName}: ${file.reason}`),
-    `Ready to post: ${ready.length}`,
-    ...ready.map((file) => `  ${file.fileName}`),
+    `Posted: ${posted.length}`,
+    ...posted.map((file) => `  ${file.fileName}`),
     `Flagged: ${flagged.length}`,
     ...flagged.flatMap((file) =>
       file.flags.map(

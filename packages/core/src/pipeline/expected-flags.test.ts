@@ -12,6 +12,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
+import type { AccountingClient } from "../accounting.ts";
 import type { Extractor } from "../extraction/extractor.ts";
 import { ExpectedInvoiceSchema, type ExpectedInvoice } from "../samples/expected.ts";
 import { samplePaths } from "../samples/generate.ts";
@@ -69,6 +70,13 @@ it("raises exactly the expected flags on every sample invoice", async () => {
     },
   };
 
+  const accounting: AccountingClient = {
+    postEntry: async (companyId, entry) => ({
+      ok: true,
+      entry: { ...entry, id: entry.invoiceId, companyId, postedAt: new Date().toISOString() },
+    }),
+  };
+
   const store = openStore(config.databasePath);
   try {
     const { company } = loadSeed(config.seedDir);
@@ -77,6 +85,7 @@ it("raises exactly the expected flags on every sample invoice", async () => {
       extractor,
       companyId: company.id,
       inboxDir: config.inboxDir,
+      accounting,
     });
 
     const actual = Object.fromEntries(
@@ -87,6 +96,18 @@ it("raises exactly the expected flags on every sample invoice", async () => {
     );
     expect(summary.processed).toHaveLength(expected.length);
     expect(actual).toEqual(wanted);
+    // The clean invoices are posted; every other one waits for review.
+    const statuses = Object.fromEntries(
+      summary.processed.map((file) => [file.fileName, file.status]),
+    );
+    expect(statuses).toEqual(
+      Object.fromEntries(
+        expected.map((invoice) => [
+          invoice.file,
+          invoice.expectedFlags.length === 0 ? "posted" : "flagged",
+        ]),
+      ),
+    );
   } finally {
     store.close();
   }

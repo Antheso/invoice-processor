@@ -2,6 +2,7 @@ import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { AccountingClient, NewLedgerEntry, PostingResult } from "../accounting.ts";
 import type { ExtractionResult, Extractor } from "../extraction/extractor.ts";
 import type { InvoiceFields } from "../invoice.ts";
 import { rules, type Rule } from "../rules/index.ts";
@@ -67,9 +68,35 @@ const success = (invoiceNumber: string | null): ExtractionResult => ({
   metadata,
 });
 
+/** An accounting client that records what it was sent; `answer` decides the result. */
+function stubAccounting(answer: (entry: NewLedgerEntry) => PostingResult) {
+  const posted: Array<{ companyId: string; entry: NewLedgerEntry }> = [];
+  const client: AccountingClient = {
+    async postEntry(companyId, entry) {
+      posted.push({ companyId, entry });
+      return answer(entry);
+    },
+  };
+  return { client, posted };
+}
+
+const accepts = (entry: NewLedgerEntry): PostingResult => ({
+  ok: true,
+  entry: {
+    ...entry,
+    id: `entry-${entry.invoiceId}`,
+    companyId: company.id,
+    postedAt: metadata.timestamp,
+  },
+});
+
 let inboxDir: string;
 let store: Store;
+let erp: ReturnType<typeof stubAccounting>;
+let accounting: AccountingClient;
 beforeEach(() => {
+  erp = stubAccounting(accepts);
+  accounting = erp.client;
   inboxDir = mkdtempSync(path.join(tmpdir(), "pipeline-"));
   store = openStore(":memory:");
   store.saveCompany(company);
@@ -94,18 +121,24 @@ function addPdf(fileName: string, key: string) {
 }
 
 describe("runPipeline", () => {
-  it("stores an invoice without flags as ready to post, with its original extraction", async () => {
+  it("posts an invoice without flags and stores it as posted, with its original extraction", async () => {
     addPdf("inv-001.pdf", "one");
     const { extractor, calls } = stubExtractor({ one: success("INV-1") });
 
-    const summary = await runPipeline({ store, extractor, companyId: company.id, inboxDir });
+    const summary = await runPipeline({
+      store,
+      extractor,
+      companyId: company.id,
+      inboxDir,
+      accounting,
+    });
 
     const [invoice] = store.listInvoices(company.id);
     expect(invoice).toMatchObject({
       fileName: "inv-001.pdf",
       sha256: expect.stringMatching(/^[0-9a-f]{64}$/),
       fields: fieldsFor("INV-1"),
-      status: "ready",
+      status: "posted",
       flags: [],
     });
     expect(store.getExtraction(company.id, invoice!.id)).toEqual({
@@ -113,17 +146,61 @@ describe("runPipeline", () => {
       metadata,
     });
     expect(calls).toEqual(["one"]);
+    expect(erp.posted).toEqual([
+      {
+        companyId: company.id,
+        entry: expect.objectContaining({ invoiceId: invoice!.id, invoiceNumber: "INV-1" }),
+      },
+    ]);
     expect(summary).toEqual({
-      processed: [{ fileName: "inv-001.pdf", invoiceId: invoice!.id, status: "ready", flags: [] }],
+      processed: [{ fileName: "inv-001.pdf", invoiceId: invoice!.id, status: "posted", flags: [] }],
       skipped: [],
     });
+  });
+
+  it("flags an invoice the ERP refuses with posting_failed", async () => {
+    addPdf("inv-001.pdf", "one");
+    const { extractor } = stubExtractor({ one: success("INV-1") });
+    accounting = stubAccounting(() => ({
+      ok: false,
+      error: "unreachable",
+      message: "connect ECONNREFUSED",
+    })).client;
+
+    const summary = await runPipeline({
+      store,
+      extractor,
+      companyId: company.id,
+      inboxDir,
+      accounting,
+    });
+
+    const [invoice] = store.listInvoices(company.id);
+    const flag = {
+      code: "posting_failed",
+      severity: "hard",
+      reason: "The ERP could not be reached (connect ECONNREFUSED). Is the server running?",
+    };
+    expect(invoice).toMatchObject({ status: "flagged", flags: [flag] });
+    expect(summary.processed).toEqual([
+      { fileName: "inv-001.pdf", invoiceId: invoice!.id, status: "flagged", flags: [flag] },
+    ]);
+  });
+
+  it("doesn't post an invoice with flags", async () => {
+    addPdf("inv-001.pdf", "one");
+    const { extractor } = stubExtractor({ one: success(null) });
+
+    await runPipeline({ store, extractor, companyId: company.id, inboxDir, accounting });
+
+    expect(erp.posted).toEqual([]);
   });
 
   it("flags an invoice a rule objects to", async () => {
     addPdf("inv-001.pdf", "one");
     const { extractor } = stubExtractor({ one: success(null) });
 
-    await runPipeline({ store, extractor, companyId: company.id, inboxDir });
+    await runPipeline({ store, extractor, companyId: company.id, inboxDir, accounting });
 
     const [invoice] = store.listInvoices(company.id);
     expect(invoice?.status).toBe("flagged");
@@ -141,7 +218,7 @@ describe("runPipeline", () => {
       bad: { ok: false, flag, rawOutput: "{oops", metadata },
     });
 
-    await runPipeline({ store, extractor, companyId: company.id, inboxDir });
+    await runPipeline({ store, extractor, companyId: company.id, inboxDir, accounting });
 
     const [invoice] = store.listInvoices(company.id);
     expect(invoice).toMatchObject({ status: "flagged", flags: [flag], fields: null });
@@ -152,7 +229,7 @@ describe("runPipeline", () => {
     addPdf("inv-001.pdf", "boom");
     const { extractor } = stubExtractor({ boom: new Error("socket hang up") });
 
-    await runPipeline({ store, extractor, companyId: company.id, inboxDir });
+    await runPipeline({ store, extractor, companyId: company.id, inboxDir, accounting });
 
     const [invoice] = store.listInvoices(company.id);
     expect(invoice?.status).toBe("flagged");
@@ -166,9 +243,15 @@ describe("runPipeline", () => {
     addPdf("inv-001.pdf", "one");
     addPdf("inv-002.pdf", "two");
     const { extractor, calls } = stubExtractor({ one: success("INV-1"), two: success("INV-2") });
-    await runPipeline({ store, extractor, companyId: company.id, inboxDir });
+    await runPipeline({ store, extractor, companyId: company.id, inboxDir, accounting });
 
-    const second = await runPipeline({ store, extractor, companyId: company.id, inboxDir });
+    const second = await runPipeline({
+      store,
+      extractor,
+      companyId: company.id,
+      inboxDir,
+      accounting,
+    });
 
     expect(store.listInvoices(company.id)).toHaveLength(2);
     expect(calls).toEqual(["one", "two"]);
@@ -186,7 +269,13 @@ describe("runPipeline", () => {
     addPdf("inv-001-copy.pdf", "one");
     const { extractor, calls } = stubExtractor({ one: success("INV-1") });
 
-    const summary = await runPipeline({ store, extractor, companyId: company.id, inboxDir });
+    const summary = await runPipeline({
+      store,
+      extractor,
+      companyId: company.id,
+      inboxDir,
+      accounting,
+    });
 
     expect(calls).toEqual(["one"]);
     expect(summary.processed.map((p) => p.fileName)).toEqual(["inv-001-copy.pdf"]);
@@ -199,7 +288,13 @@ describe("runPipeline", () => {
     chmodSync(path.join(inboxDir, "inv-001.pdf"), 0o000);
     const { extractor } = stubExtractor({ two: success("INV-2") });
 
-    const summary = await runPipeline({ store, extractor, companyId: company.id, inboxDir });
+    const summary = await runPipeline({
+      store,
+      extractor,
+      companyId: company.id,
+      inboxDir,
+      accounting,
+    });
 
     expect(summary.skipped).toEqual([{ fileName: "inv-001.pdf", reason: "unreadable" }]);
     expect(summary.processed.map((file) => file.fileName)).toEqual(["inv-002.pdf"]);
@@ -212,7 +307,7 @@ describe("runPipeline", () => {
       { "1": 30, "2": 15, "3": 1 },
     );
 
-    await runPipeline({ store, extractor, companyId: company.id, inboxDir });
+    await runPipeline({ store, extractor, companyId: company.id, inboxDir, accounting });
 
     expect(store.listInvoices(company.id).map((invoice) => invoice.fileName)).toEqual([
       "inv-001.pdf",
@@ -238,6 +333,7 @@ describe("runPipeline", () => {
       extractor,
       companyId: company.id,
       inboxDir,
+      accounting,
       rules: [...rules, recordExisting],
     });
 
@@ -255,7 +351,13 @@ describe("runPipeline", () => {
       Object.fromEntries(Object.keys(results).map((k) => [k, 10])),
     );
 
-    await runPipeline({ store, extractor: stub.extractor, companyId: company.id, inboxDir });
+    await runPipeline({
+      store,
+      extractor: stub.extractor,
+      companyId: company.id,
+      inboxDir,
+      accounting,
+    });
 
     expect(stub.maxInFlight()).toBe(3);
     expect(store.listInvoices(company.id)).toHaveLength(7);
@@ -264,16 +366,16 @@ describe("runPipeline", () => {
   it("refuses to run for a company that isn't in the store", async () => {
     const { extractor } = stubExtractor({});
     await expect(
-      runPipeline({ store, extractor, companyId: "company-x", inboxDir }),
+      runPipeline({ store, extractor, companyId: "company-x", inboxDir, accounting }),
     ).rejects.toThrow(/company-x/);
   });
 });
 
 describe("formatSummary", () => {
-  it("reports processed, skipped, flagged with codes, and ready to post", () => {
+  it("reports processed, skipped, posted, and flagged with codes", () => {
     const text = formatSummary({
       processed: [
-        { fileName: "inv-001.pdf", invoiceId: "a", status: "ready", flags: [] },
+        { fileName: "inv-001.pdf", invoiceId: "a", status: "posted", flags: [] },
         {
           fileName: "inv-002.pdf",
           invoiceId: "b",
@@ -294,7 +396,7 @@ describe("formatSummary", () => {
         "Processed: 2",
         "Skipped: 2",
         "  inv-004.pdf: unreadable",
-        "Ready to post: 1",
+        "Posted: 1",
         "  inv-001.pdf",
         "Flagged: 1",
         "  inv-002.pdf: missing_required_field (hard) Missing invoice number.",

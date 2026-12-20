@@ -6,7 +6,7 @@ import type { AppDeps } from "../app.ts";
 
 export function pipelineRoutes(
   api: FastifyInstance,
-  deps: Pick<AppDeps, "inboxDir" | "createExtractor">,
+  deps: Pick<AppDeps, "inboxDir" | "createExtractor" | "createAccountingClient">,
 ): void {
   /** Companies with a run in progress; a second run would race the first for the same files. */
   const running = new Set<string>();
@@ -31,7 +31,13 @@ export function pipelineRoutes(
 
     running.add(companyId);
     try {
-      return await runPipeline({ store, extractor, companyId, inboxDir: deps.inboxDir });
+      return await runPipeline({
+        store,
+        extractor,
+        companyId,
+        inboxDir: deps.inboxDir,
+        accounting: deps.createAccountingClient(),
+      });
     } finally {
       running.delete(companyId);
     }

@@ -1,12 +1,15 @@
 /**
- * A small typed client for the server's `/api`. Responses are checked
+ * A small typed client for the server's `/api` and the mock ERP's
+ * `/mock-erp`. Responses are checked
  * against the shared Zod schemas from core; errors carry the server's message.
  */
 import {
   ApiErrorBodySchema,
   InvoiceListResponseSchema,
+  LedgerListResponseSchema,
   PipelineSummarySchema,
   type InvoiceListItem,
+  type LedgerEntry,
   type InvoiceStatus,
   type PipelineSummary,
 } from "@invoice-processor/core";
@@ -22,8 +25,9 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, schema: z.ZodType<T>, init?: RequestInit): Promise<T> {
-  const response = await fetch(`/api${path}`, {
+/** Fetches `url` (e.g. `/api/invoices`) and checks the JSON response against `schema`. */
+async function request<T>(url: string, schema: z.ZodType<T>, init?: RequestInit): Promise<T> {
+  const response = await fetch(url, {
     ...init,
     headers: { Accept: "application/json", ...init?.headers },
   });
@@ -43,12 +47,20 @@ export async function fetchInvoices(
   signal?: AbortSignal,
 ): Promise<InvoiceListItem[]> {
   const query = status ? `?${new URLSearchParams({ status })}` : "";
-  const { invoices } = await request(`/invoices${query}`, InvoiceListResponseSchema, { signal });
+  const { invoices } = await request(`/api/invoices${query}`, InvoiceListResponseSchema, {
+    signal,
+  });
   return invoices;
 }
 
 export function runPipeline(): Promise<PipelineSummary> {
-  return request("/pipeline/run", PipelineSummarySchema, { method: "POST" });
+  return request("/api/pipeline/run", PipelineSummarySchema, { method: "POST" });
+}
+
+/** What the mock ERP received: the company's ledger entries. */
+export async function fetchLedger(signal?: AbortSignal): Promise<LedgerEntry[]> {
+  const { entries } = await request("/mock-erp/entries", LedgerListResponseSchema, { signal });
+  return entries;
 }
 
 /** A message for people from anything a request threw. */

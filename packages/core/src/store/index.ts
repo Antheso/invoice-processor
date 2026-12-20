@@ -16,6 +16,8 @@ export const StoredExtractionSchema = z.object({
 export type StoredExtraction = z.infer<typeof StoredExtractionSchema>;
 
 export type NewInvoice = Omit<Invoice, "id" | "companyId" | "createdAt"> & {
+  /** The id to store it under (e.g. one already sent to the ERP); a new one by default. */
+  id?: string;
   extraction: StoredExtraction;
 };
 
@@ -121,10 +123,10 @@ export function openStore(location: string): Store {
     },
 
     insertInvoice(companyId, invoice) {
-      const { extraction, ...rest } = invoice;
+      const { extraction, id, ...rest } = invoice;
       const stored = InvoiceSchema.parse({
         ...rest,
-        id: randomUUID(),
+        id: id ?? randomUUID(),
         companyId,
         createdAt: new Date().toISOString(),
       });

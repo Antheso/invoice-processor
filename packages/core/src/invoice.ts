@@ -50,11 +50,10 @@ export const InvoiceFieldsSchema = z.object({
 export type InvoiceFields = z.infer<typeof InvoiceFieldsSchema>;
 
 /**
- * Where an invoice stands. The spec's final statuses are `posted`, `flagged`
- * and `rejected`. `ready` is interim: an invoice without flags waits there
- * until posting exists (ticket 08), which posts it instead.
+ * Where an invoice stands: `posted` to the ERP, `flagged` for review, or
+ * `rejected` by a reviewer.
  */
-export const InvoiceStatusSchema = z.enum(["ready", "posted", "flagged", "rejected"]);
+export const InvoiceStatusSchema = z.enum(["posted", "flagged", "rejected"]);
 export type InvoiceStatus = z.infer<typeof InvoiceStatusSchema>;
 
 /** A stored invoice. */

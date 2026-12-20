@@ -48,7 +48,7 @@ describe("duplicate", () => {
     expect(check({}, [stored(invoice, { status: "rejected" })])).toEqual([]);
   });
 
-  it.each(["ready", "flagged", "posted"] as const)("counts %s invoices", (status) => {
+  it.each(["flagged", "posted"] as const)("counts %s invoices", (status) => {
     expect(check({}, [stored(invoice, { status })])).toHaveLength(1);
   });
 

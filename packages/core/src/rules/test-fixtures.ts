@@ -57,7 +57,7 @@ export function stored(fields: InvoiceFields, overrides: Partial<Invoice> = {}):
     fileName: "inv-000.pdf",
     sha256: "0".repeat(64),
     fields,
-    status: "ready",
+    status: "posted",
     flags: [],
     createdAt: "2026-01-20T10:00:00.000Z",
     ...overrides,

@@ -1,9 +1,11 @@
 import Fastify, { type FastifyInstance } from "fastify";
-import { appName, type Extractor } from "@invoice-processor/core";
+import { appName, type AccountingClient, type Extractor } from "@invoice-processor/core";
 import type { Store } from "@invoice-processor/core/store";
 import { companyScope } from "./api/company-scope.ts";
 import { invoiceRoutes } from "./api/invoices.ts";
 import { pipelineRoutes } from "./api/pipeline.ts";
+import type { Ledger } from "./mock-erp/ledger.ts";
+import { mockErpRoutes } from "./mock-erp/routes.ts";
 
 /** What the app needs from the outside; tests pass an in-memory store and a stub extractor. */
 export type AppDeps = {
@@ -19,7 +21,28 @@ export type AppDeps = {
   inboxDir: string;
   /** Called on each pipeline run; throws when extraction isn't configured (no API key). */
   createExtractor: () => Extractor;
+  /** Opens the mock ERP's ledger for one request; closed like the store. */
+  openLedger: () => Ledger;
+  /**
+   * Where pipeline runs post invoices: the mock ERP over HTTP, so posting
+   * only works while the server is listening at its configured address.
+   */
+  createAccountingClient: () => AccountingClient;
 };
+
+/** Sends errors as `{ error }`; client errors keep their message, others don't leak details. */
+function sendJsonError(instance: FastifyInstance): void {
+  instance.setErrorHandler((error: unknown, request, reply) => {
+    request.log.error(error);
+    const statusCode =
+      error instanceof Error && "statusCode" in error && typeof error.statusCode === "number"
+        ? error.statusCode
+        : 500;
+    const message =
+      statusCode < 500 && error instanceof Error ? error.message : "Internal server error";
+    reply.status(statusCode).send({ error: message });
+  });
+}
 
 export function buildApp(deps: AppDeps, options: { logger?: boolean } = {}): FastifyInstance {
   const app = Fastify({ logger: options.logger ?? false });
@@ -29,22 +52,23 @@ export function buildApp(deps: AppDeps, options: { logger?: boolean } = {}): Fas
   // Every route registered in here is scoped to one company (see companyScope).
   app.register(
     async (api) => {
-      api.setErrorHandler((error, request, reply) => {
-        request.log.error(error);
-        const statusCode =
-          error instanceof Error && "statusCode" in error && typeof error.statusCode === "number"
-            ? error.statusCode
-            : 500;
-        // Client errors (e.g. a malformed body) keep their message; others don't leak details.
-        const message =
-          statusCode < 500 && error instanceof Error ? error.message : "Internal server error";
-        reply.status(statusCode).send({ error: message });
-      });
+      sendJsonError(api);
       companyScope(api, deps);
       invoiceRoutes(api);
       pipelineRoutes(api, deps);
     },
     { prefix: "/api" },
+  );
+
+  // The mock ERP: a stand-in for a separate accounting system, scoped by
+  // company the same way.
+  app.register(
+    async (erp) => {
+      sendJsonError(erp);
+      companyScope(erp, deps);
+      mockErpRoutes(erp, deps);
+    },
+    { prefix: "/mock-erp" },
   );
 
   return app;

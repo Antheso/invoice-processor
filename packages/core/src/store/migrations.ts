@@ -6,7 +6,7 @@ import type { DatabaseSync } from "node:sqlite";
  * rest. To change the schema, append a migration: never edit one that has
  * shipped. Every table has a `companyId`.
  */
-const MIGRATIONS: readonly string[] = [
+export const MIGRATIONS: readonly string[] = [
   `
   CREATE TABLE companies (
     companyId TEXT PRIMARY KEY,
@@ -55,6 +55,18 @@ const MIGRATIONS: readonly string[] = [
   BEGIN
     SELECT RAISE(ABORT, 'the original extraction is never overwritten');
   END;
+  `,
+  // The interim \`ready\` status is gone: invoices are posted by the pipeline.
+  // One left from before posting existed waits for review, flagged
+  // \`posting_failed\`, and is posted when approved.
+  `
+  UPDATE invoices
+  SET status = 'flagged',
+      flags = json_insert(flags, '$[#]', json_object(
+        'code', 'posting_failed',
+        'severity', 'hard',
+        'reason', 'Not posted: processed before posting existed. Approve it to post it.'))
+  WHERE status = 'ready';
   `,
 ];
 

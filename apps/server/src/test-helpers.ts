@@ -1,10 +1,14 @@
 /** Test helpers: an app over an in-memory store, a stub extractor and a temp inbox. */
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import type { Company, Extractor, InvoiceFields } from "@invoice-processor/core";
 import { openStore, type Store } from "@invoice-processor/core/store";
+import type { FastifyInstance } from "fastify";
 import { buildApp, type AppDeps } from "./app.ts";
+import { createHttpAccountingClient } from "./mock-erp/http-client.ts";
+import { openLedger } from "./mock-erp/ledger.ts";
 
 export const companyA: Company = { id: "company-a", name: "UAB A", vatNumber: "LT100000000011" };
 export const companyB: Company = { id: "company-b", name: "UAB B", vatNumber: "LT100000000022" };
@@ -80,16 +84,48 @@ export function makeInbox(invoiceNumbers: readonly string[]): {
   return { dir, remove: () => rmSync(dir, { recursive: true, force: true }) };
 }
 
+/** A `fetch` that sends requests to `app` in-process, through `inject`. */
+export function injectFetch(app: FastifyInstance): typeof fetch {
+  return async (input, init) => {
+    const url = new URL(String(input));
+    const response = await app.inject({
+      method: (init?.method ?? "GET") as "GET",
+      url: url.pathname + url.search,
+      headers: Object.fromEntries(new Headers(init?.headers).entries()),
+      payload: typeof init?.body === "string" ? init.body : undefined,
+    });
+    return new Response(response.body, {
+      status: response.statusCode,
+      headers: response.headers as Record<string, string>,
+    });
+  };
+}
+
 /**
- * The app over a shared store (requests don't close it) with company A as
- * the default company.
+ * The app over a shared store and ledger (requests don't close them) with
+ * company A as the default company. Pipeline runs post to the app's own mock
+ * ERP over (injected) HTTP.
  */
 export function testApp(store: Store, overrides: Partial<AppDeps> = {}) {
-  return buildApp({
+  const ledger = openLedger(":memory:");
+  const app: FastifyInstance = buildApp({
     openStore: () => ({ ...store, close() {} }),
+    openLedger: () => ({ ...ledger, close() {} }),
     defaultCompanyId: companyA.id,
     inboxDir: overrides.inboxDir ?? "/nonexistent-inbox",
     createExtractor: () => stubExtractor(companyA),
+    createAccountingClient: () =>
+      createHttpAccountingClient("http://test.invalid/mock-erp", injectFetch(app)),
     ...overrides,
   });
+  return app;
+}
+
+/** A local address with nothing listening on it. */
+export async function closedPortUrl(): Promise<string> {
+  const server = createServer();
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address() as { port: number };
+  await new Promise((resolve) => server.close(resolve));
+  return `http://127.0.0.1:${port}/mock-erp`;
 }

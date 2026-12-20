@@ -3,7 +3,7 @@ import type { Rule } from "./index.ts";
 import { normalizeVatNumber } from "./vat-number.ts";
 
 /** An invoice number as compared for duplicates: trimmed, upper case, no spaces or dashes. */
-function normalizeInvoiceNumber(invoiceNumber: string | null): string | null {
+export function normalizeInvoiceNumber(invoiceNumber: string | null): string | null {
   const normalized = invoiceNumber
     ?.trim()
     .toUpperCase()

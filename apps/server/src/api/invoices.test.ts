@@ -16,7 +16,7 @@ describe("GET /api/invoices", () => {
       fileName: "inv-001.pdf",
       sha256: "1".repeat(64),
       fields: fieldsFor(companyA, "INV-1"),
-      status: "ready",
+      status: "posted",
       flags: [],
       extraction,
     });
@@ -44,7 +44,7 @@ describe("GET /api/invoices", () => {
         supplierName: "UAB Supplier",
         invoiceNumber: "INV-1",
         grossTotal: 12100,
-        status: "ready",
+        status: "posted",
         flagCount: 0,
         flagCodes: [],
         createdAt: expect.any(String),

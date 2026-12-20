@@ -3,7 +3,10 @@ import { appName } from "@invoice-processor/core";
 import { NavLink, Outlet } from "react-router";
 
 /** The pages in the top navigation. */
-const NAV_ITEMS = [{ to: "/invoices", label: "Invoices" }] as const;
+const NAV_ITEMS = [
+  { to: "/invoices", label: "Invoices" },
+  { to: "/ledger", label: "Ledger" },
+] as const;
 
 export function AppShell() {
   return (
