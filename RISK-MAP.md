@@ -2,7 +2,7 @@
 
 Which files are in the red zone (a bug there would be costly and quiet) and which in the green zone. A file this map doesn't cover counts as red until a PR maps it. The rule, the format and how to keep it current: the `risk-map` skill ([.claude/skills/risk-map/SKILL.md](.claude/skills/risk-map/SKILL.md)).
 
-Risk review: opus, max
+Risk review: opus, high
 Red share limit: 60%
 
 ## Red zone

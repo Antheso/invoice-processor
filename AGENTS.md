@@ -97,7 +97,7 @@ Every PR description opens with a Risk section, from `node .claude/skills/risk-m
 
 🗺️ **Map changes**: added `apps/server/src/erp/**` to the red zone (new ERP client).
 
-Risk review: 0 findings (Opus, max).
+Risk review: 0 findings (Opus, high).
 ```
 
 - Each red item says what changed, which invariant applies and how it was verified. Unmapped files, and red files the branch deleted, are listed as red.
