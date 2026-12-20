@@ -26,3 +26,14 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
+
+  risk-map:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: node --test '.claude/skills/risk-map/*.test.mjs'
+      - name: Every file is in RISK-MAP.md
+        run: node .claude/skills/risk-map/classify.mjs --all --check
