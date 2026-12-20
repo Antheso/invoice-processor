@@ -12,6 +12,10 @@ function ollamaBaseUrl(env: Env): string {
       `OLLAMA_BASE_URL must be an http URL such as ${DEFAULT_OLLAMA_BASE_URL}, got "${value}".`,
     );
   }
+  // Node's fetch refuses them anyway; and an error message must not repeat them.
+  if (url.username || url.password) {
+    throw new Error("OLLAMA_BASE_URL must not contain a user name or password.");
+  }
   return value.replace(/\/+$/, "");
 }
 

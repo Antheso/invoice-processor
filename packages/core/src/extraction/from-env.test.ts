@@ -35,6 +35,17 @@ describe("createExtractorFromEnv", () => {
     ).toThrow(/OLLAMA_BASE_URL/);
   });
 
+  it("rejects an Ollama address with a user or password, without repeating them", () => {
+    const withCredentials = () =>
+      createExtractorFromEnv({
+        EXTRACTOR: "ollama",
+        OLLAMA_BASE_URL: "https://admin:s3cret@gpu.example.test/ollama",
+      });
+
+    expect(withCredentials).toThrow(/OLLAMA_BASE_URL must not contain a user name or password/);
+    expect(withCredentials).not.toThrow(/s3cret/);
+  });
+
   it("rejects an unknown extractor and names the valid ones", () => {
     expect(() => createExtractorFromEnv({ EXTRACTOR: "gpt" })).toThrow(
       'Unknown EXTRACTOR "gpt". Use "claude" or "ollama".',

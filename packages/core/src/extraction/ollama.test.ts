@@ -194,6 +194,31 @@ describe("Ollama extractor", () => {
     });
   });
 
+  it("leaves a user and password in the base URL out of the flag reason", async () => {
+    // Node's fetch refuses a URL with credentials; the reason is saved and shown.
+    const refused = new TypeError(
+      "Request cannot be constructed from a URL that includes credentials",
+    );
+    const withCredentials = createOllamaExtractor({
+      baseUrl: "https://admin:s3cret@gpu.example.test/ollama",
+      model: MODEL,
+      fetchImpl: stubFetch(refused),
+    });
+
+    const result = await withCredentials.extract(pdf);
+
+    expect(result).toMatchObject({
+      ok: false,
+      flag: {
+        code: "extraction_failed",
+        reason: expect.stringContaining(
+          "Could not reach Ollama at https://gpu.example.test/ollama:",
+        ),
+      },
+    });
+    expect(JSON.stringify(result)).not.toMatch(/admin|s3cret/);
+  });
+
   it("flags extraction_failed when the request times out", async () => {
     const timeout = new DOMException("The operation was aborted due to timeout", "TimeoutError");
 

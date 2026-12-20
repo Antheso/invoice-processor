@@ -92,6 +92,11 @@ export function createOllamaExtractor({
   // Relative to the base URL, so a path in it (e.g. behind a proxy) is kept.
   const url = new URL("api/chat", baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`);
   const label = `ollama/${model}`;
+  // The address as flag reasons show it: they are saved and shown, so no credentials.
+  const shown = new URL(url);
+  shown.username = "";
+  shown.password = "";
+  const address = `${shown.origin}${shown.pathname.replace(/\/api\/chat$/, "")}`;
 
   async function attempt(images: Uint8Array[]): Promise<Attempt> {
     let response: Response;
@@ -105,7 +110,7 @@ export function createOllamaExtractor({
     } catch (error) {
       return {
         kind: "failed",
-        reason: `Could not reach Ollama at ${baseUrl}: ${networkMessage(error)}.`,
+        reason: `Could not reach Ollama at ${address}: ${networkMessage(error)}.`,
         text: null,
       };
     }
