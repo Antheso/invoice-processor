@@ -61,6 +61,9 @@ const INVOICE_COLUMNS = "companyId, id, fileName, sha256, fields, status, flags,
 export function openStore(location: string): Store {
   const db = new DatabaseSync(location);
   db.exec("PRAGMA foreign_keys = ON");
+  // Several connections may be open at once (e.g. one per API request); wait
+  // for a lock instead of failing.
+  db.exec("PRAGMA busy_timeout = 5000");
   migrate(db);
 
   const transaction = <T>(work: () => T): T => inTransaction(db, work);

@@ -55,6 +55,17 @@ export function loadSeed(seedDir: string): Seed {
   };
 }
 
+/**
+ * Opens (creating if needed) the store at `databasePath`; a new database is
+ * seeded with the company and its suppliers first.
+ */
+export function openSeededStore(databasePath: string, seed: Seed): Store {
+  mkdirSync(path.dirname(databasePath), { recursive: true });
+  const store = openStore(databasePath);
+  if (!store.getCompany(seed.company.id)) seedStore(store, seed);
+  return store;
+}
+
 function seedStore(store: Store, seed: Seed): void {
   store.saveCompany(seed.company);
   store.saveSuppliers(seed.company.id, seed.suppliers);
@@ -103,10 +114,8 @@ export async function runPipelineCommand(
     throw new Error(`No inbox folder at ${config.inboxDir}; run \`pnpm run reset\` to fill it.`);
   }
   const seed = loadSeed(config.seedDir);
-  mkdirSync(path.dirname(config.databasePath), { recursive: true });
-  const store = openStore(config.databasePath);
+  const store = openSeededStore(config.databasePath, seed);
   try {
-    if (!store.getCompany(seed.company.id)) seedStore(store, seed);
     return await runPipeline({
       store,
       extractor,
