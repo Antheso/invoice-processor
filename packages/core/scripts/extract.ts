@@ -1,15 +1,16 @@
 /**
- * Developer command: extracts one invoice PDF with Claude and prints the
- * result. Usage: `pnpm run extract <path/to/invoice.pdf>`.
+ * Developer command: extracts one invoice PDF and prints the result.
+ * Usage: `pnpm run extract <path/to/invoice.pdf>`.
  *
- * Reads ANTHROPIC_API_KEY and CLAUDE_MODEL from the environment or the
- * repository's `.env`. Only the PDF bytes go to the extractor; the file name
- * never does.
+ * Uses Claude by default, or a local Ollama model with EXTRACTOR=ollama; reads
+ * EXTRACTOR, ANTHROPIC_API_KEY, CLAUDE_MODEL, OLLAMA_BASE_URL and OLLAMA_MODEL
+ * from the environment or the repository's `.env`. Only the PDF bytes go to
+ * the extractor; the file name never does.
  */
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createClaudeExtractorFromEnv } from "../src/extraction/index.ts";
+import { createExtractorFromEnv } from "../src/extraction/index.ts";
 
 const envFile = fileURLToPath(new URL("../../../.env", import.meta.url));
 
@@ -34,7 +35,7 @@ if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 let extractor;
 try {
-  extractor = createClaudeExtractorFromEnv();
+  extractor = createExtractorFromEnv();
 } catch (error) {
   fail(error instanceof Error ? error.message : String(error));
 }

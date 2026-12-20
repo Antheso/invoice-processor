@@ -1,15 +1,17 @@
 /**
- * Starts the API server on port 3000. Reads ANTHROPIC_API_KEY, CLAUDE_MODEL,
- * DATABASE_PATH, INBOX_DIR and ERP_BASE_URL from the environment or the repository's `.env`.
- * Without an API key the server still runs; only `POST /api/pipeline/run`
- * fails, with a clear error.
+ * Starts the API server on port 3000. Reads EXTRACTOR, ANTHROPIC_API_KEY,
+ * CLAUDE_MODEL, OLLAMA_BASE_URL, OLLAMA_MODEL, DATABASE_PATH, INBOX_DIR and
+ * ERP_BASE_URL from the environment or the repository's `.env`. Without an API
+ * key the server still runs; only `POST /api/pipeline/run` fails, with a clear
+ * error.
  *
- * `EXTRACTOR=expected-values` swaps Claude for a stub that answers each sample
- * PDF with its expected values. Only the end-to-end test sets it.
+ * `EXTRACTOR` chooses the extractor: `claude` (default), `ollama` (a local
+ * model), or `expected-values`, a stub that answers each sample PDF with its
+ * expected values. Only the end-to-end test sets `expected-values`.
  */
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { createClaudeExtractorFromEnv } from "@invoice-processor/core/extraction";
+import { createExtractorFromEnv } from "@invoice-processor/core/extraction";
 import { loadConfig, loadSeed, openSeededStore } from "@invoice-processor/core/pipeline";
 import { buildApp } from "./app.ts";
 import { createExpectedValuesExtractor } from "./expected-values-extractor.ts";
@@ -30,7 +32,7 @@ const createExtractor = useStubExtractor
         samplesDir: config.samplesDir,
         expectedDir: fileURLToPath(new URL("../../../evals/expected", import.meta.url)),
       })
-  : () => createClaudeExtractorFromEnv();
+  : () => createExtractorFromEnv();
 
 const app = buildApp(
   {

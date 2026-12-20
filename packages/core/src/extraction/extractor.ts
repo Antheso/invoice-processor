@@ -53,3 +53,6 @@ export type ExtractionResult = z.infer<typeof ExtractionResultSchema>;
 export interface Extractor {
   extract(pdf: Uint8Array): Promise<ExtractionResult>;
 }
+
+/** An extractor and the model it runs, for logs (e.g. `ollama/qwen3-vl:8b`). */
+export type NamedExtractor = Extractor & { readonly model: string };

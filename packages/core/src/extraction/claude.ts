@@ -1,10 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import type { FlagCode } from "../flags.ts";
-import type { ExtractionMetadata, ExtractionResult, Extractor } from "./extractor.ts";
-import { normalizeExtraction } from "./normalize.ts";
-import { PROMPT_VERSION, SYSTEM_PROMPT, USER_INSTRUCTION } from "./prompt.ts";
-import { RawExtractionSchema, type RawExtraction } from "./schema.ts";
+import type { ExtractionResult, NamedExtractor } from "./extractor.ts";
+import { cutOff, parseOutput, runAttempts, type Attempt } from "./output.ts";
+import { SYSTEM_PROMPT, USER_INSTRUCTION } from "./prompt.ts";
+import { RAW_EXTRACTION_JSON_SCHEMA } from "./schema.ts";
 
 /** The model used when `CLAUDE_MODEL` is not set. */
 export const DEFAULT_MODEL = "claude-sonnet-5-5";
@@ -14,9 +12,6 @@ export const DEFAULT_MODEL = "claude-sonnet-5-5";
  * the JSON, while a non-streaming request stays under the SDK's timeouts.
  */
 const MAX_TOKENS = 16000;
-
-/** How many times invalid output is requested again before giving up. */
-const INVALID_OUTPUT_RETRIES = 1;
 
 /** The slice of the SDK client the extractor uses; tests pass a stub. */
 export type MessagesClient = {
@@ -31,17 +26,6 @@ export type ClaudeExtractorOptions = {
   /** Clock for the metadata timestamp; injectable for tests. */
   now?: () => Date;
 };
-
-export type ClaudeExtractor = Extractor & { readonly model: string };
-
-/** The JSON schema the reply must match, derived once from the Zod schema. */
-const OUTPUT_SCHEMA = zodOutputFormat(RawExtractionSchema).schema;
-
-/** One request's outcome. */
-type Attempt =
-  | { kind: "valid"; raw: RawExtraction; text: string }
-  | { kind: "invalid"; reason: string; text: string }
-  | { kind: "failed"; reason: string; text: string | null };
 
 /**
  * The request: the prompt and the PDF, nothing else. No file name, no
@@ -69,11 +53,11 @@ function buildRequest(model: string, pdf: Uint8Array): Anthropic.MessageCreatePa
         ],
       },
     ],
-    output_config: { format: { type: "json_schema", schema: OUTPUT_SCHEMA } },
+    output_config: { format: { type: "json_schema", schema: RAW_EXTRACTION_JSON_SCHEMA } },
   };
 }
 
-/** Reads and validates one reply. Only Zod-validated output counts as valid. */
+/** Reads one reply: refusals and cut-off output first, then the JSON. */
 function readReply(message: Anthropic.Message): Attempt {
   const text = message.content
     .flatMap((block) => (block.type === "text" ? [block.text] : []))
@@ -84,27 +68,9 @@ function readReply(message: Anthropic.Message): Attempt {
     return { kind: "failed", reason: `The model declined the request (${category}).`, text };
   }
   if (message.stop_reason === "max_tokens") {
-    return { kind: "invalid", reason: "The output was cut off at the token limit.", text };
+    return cutOff(text);
   }
-
-  let json: unknown;
-  try {
-    json = JSON.parse(text);
-  } catch {
-    return { kind: "invalid", reason: "The output is not valid JSON.", text };
-  }
-  const parsed = RawExtractionSchema.safeParse(json);
-  if (!parsed.success) {
-    const issues = parsed.error.issues
-      .slice(0, 5)
-      .map((issue) => `${issue.path.join(".") || "(root)"}: ${issue.message}`);
-    return {
-      kind: "invalid",
-      reason: `The output does not match the schema: ${issues.join("; ")}.`,
-      text,
-    };
-  }
-  return { kind: "valid", raw: parsed.data, text };
+  return parseOutput(text);
 }
 
 function describeApiError(error: Anthropic.AnthropicError): string {
@@ -126,7 +92,7 @@ export function createClaudeExtractor({
   client,
   model = DEFAULT_MODEL,
   now = () => new Date(),
-}: ClaudeExtractorOptions): ClaudeExtractor {
+}: ClaudeExtractorOptions): NamedExtractor {
   async function attempt(pdf: Uint8Array): Promise<Attempt> {
     try {
       return readReply(await client.messages.create(buildRequest(model, pdf)));
@@ -139,34 +105,8 @@ export function createClaudeExtractor({
     }
   }
 
-  async function extract(pdf: Uint8Array): Promise<ExtractionResult> {
-    let result = await attempt(pdf);
-    let lastText = result.text;
-    for (let retry = 0; result.kind === "invalid" && retry < INVALID_OUTPUT_RETRIES; retry++) {
-      result = await attempt(pdf);
-      lastText = result.text ?? lastText;
-    }
-
-    const metadata: ExtractionMetadata = {
-      model,
-      promptVersion: PROMPT_VERSION,
-      timestamp: now().toISOString(),
-    };
-    if (result.kind === "valid") {
-      return {
-        ok: true,
-        fields: normalizeExtraction(result.raw),
-        rawOutput: result.text,
-        metadata,
-      };
-    }
-    const code: FlagCode = result.kind === "invalid" ? "extraction_invalid" : "extraction_failed";
-    return {
-      ok: false,
-      flag: { code, severity: "hard", reason: result.reason },
-      rawOutput: lastText,
-      metadata,
-    };
+  function extract(pdf: Uint8Array): Promise<ExtractionResult> {
+    return runAttempts({ attempt: () => attempt(pdf), model, now });
   }
 
   return { model, extract };
@@ -179,7 +119,7 @@ export function createClaudeExtractor({
  */
 export function createClaudeExtractorFromEnv(
   env: Record<string, string | undefined> = process.env,
-): ClaudeExtractor {
+): NamedExtractor {
   const apiKey = env.ANTHROPIC_API_KEY?.trim();
   if (!apiKey) {
     throw new Error(

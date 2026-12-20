@@ -93,6 +93,7 @@ Entities:
 
 - The `Extractor` interface takes only the PDF bytes and returns the extraction result. The Claude implementation sends the prompt and the PDF as a document; nothing else.
 - Model: Claude Sonnet 5.5 by default, configurable via an environment variable.
+- Local alternative: with `EXTRACTOR=ollama`, a vision model served by Ollama (local or on the LAN, `OLLAMA_BASE_URL`, `OLLAMA_MODEL`) does the extraction instead, so the project runs without an API key. It is a second `Extractor`: each PDF page is rendered to an image (pdf.js) and sent with the same prompt and output schema; validation, retry and flags are shared with the Claude implementation. Slower and less accurate than Claude; Claude stays the default.
 - Prompt and schema live in their own files (`packages/core/src/extraction/prompt.md`, `schema.ts`) so they are easy to review. The prompt has a version that is stored with each extraction.
 - Output is validated with the Zod schema. Invalid output is retried once, then flagged `extraction_invalid`.
 - Network or API errors (after the SDK's own retries for rate limits) are flagged `extraction_failed`.
