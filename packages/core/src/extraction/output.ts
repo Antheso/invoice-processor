@@ -13,6 +13,11 @@ export type Attempt =
   | { kind: "invalid"; reason: string; text: string }
   | { kind: "failed"; reason: string; text: string | null };
 
+/** A reply that stopped at the output limit, so its JSON is incomplete. */
+export function cutOff(text: string): Attempt {
+  return { kind: "invalid", reason: "The output was cut off at the token limit.", text };
+}
+
 /** Reads a reply's text. Only Zod-validated output counts as valid. */
 export function parseOutput(text: string): Attempt {
   let json: unknown;
@@ -56,19 +61,42 @@ export async function runAttempts({
     lastText = result.text ?? lastText;
   }
 
-  const metadata: ExtractionMetadata = {
-    model,
-    promptVersion: PROMPT_VERSION,
-    timestamp: now().toISOString(),
-  };
   if (result.kind === "valid") {
-    return { ok: true, fields: normalizeExtraction(result.raw), rawOutput: result.text, metadata };
+    return {
+      ok: true,
+      fields: normalizeExtraction(result.raw),
+      rawOutput: result.text,
+      metadata: metadataFor(model, now),
+    };
   }
   const code: FlagCode = result.kind === "invalid" ? "extraction_invalid" : "extraction_failed";
+  return failure(code, result.reason, lastText, model, now);
+}
+
+/** An `extraction_failed` result for a document no model was asked about. */
+export function failedBeforeAsking(
+  reason: string,
+  model: string,
+  now: () => Date,
+): ExtractionResult {
+  return failure("extraction_failed", reason, null, model, now);
+}
+
+function failure(
+  code: FlagCode,
+  reason: string,
+  rawOutput: string | null,
+  model: string,
+  now: () => Date,
+): ExtractionResult {
   return {
     ok: false,
-    flag: { code, severity: "hard", reason: result.reason },
-    rawOutput: lastText,
-    metadata,
+    flag: { code, severity: "hard", reason },
+    rawOutput,
+    metadata: metadataFor(model, now),
   };
+}
+
+function metadataFor(model: string, now: () => Date): ExtractionMetadata {
+  return { model, promptVersion: PROMPT_VERSION, timestamp: now().toISOString() };
 }

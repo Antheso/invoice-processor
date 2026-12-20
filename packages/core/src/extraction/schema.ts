@@ -1,3 +1,4 @@
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { toIsoDate } from "../dates.ts";
 import { isWholePercentage } from "../money.ts";
@@ -57,3 +58,10 @@ export const RawExtractionSchema = z.object({
   grossTotal: Amount.nullable().describe("Total including VAT."),
 });
 export type RawExtraction = z.infer<typeof RawExtractionSchema>;
+
+/**
+ * The JSON schema both extractors constrain the model's reply to. Derived
+ * with the Claude SDK's helper, which keeps to what the Claude API accepts;
+ * Ollama takes the same schema, so both models get identical constraints.
+ */
+export const RAW_EXTRACTION_JSON_SCHEMA = zodOutputFormat(RawExtractionSchema).schema;

@@ -97,6 +97,19 @@ describe("Ollama extractor", () => {
     }
   });
 
+  it("keeps a path in the base URL, as behind a reverse proxy", async () => {
+    const fetchImpl = stubFetch(chatReply(validOutput));
+    const proxied = createOllamaExtractor({
+      baseUrl: "https://gpu.example.test/ollama",
+      model: MODEL,
+      fetchImpl,
+    });
+
+    await proxied.extract(pdf);
+
+    expect(String(fetchImpl.mock.calls[0]![0])).toBe("https://gpu.example.test/ollama/api/chat");
+  });
+
   it("returns normalized fields, the raw output and metadata for valid output", async () => {
     const result = await extractor(stubFetch(chatReply(validOutput))).extract(pdf);
 

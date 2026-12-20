@@ -111,7 +111,7 @@ Each PDF page is rendered to an image and sent with the same prompt and output s
 
 On the machine running Ollama, pull the model (`ollama pull qwen3-vl:8b`). To reach it from another machine, start Ollama with `OLLAMA_HOST=0.0.0.0` and allow port 11434 through its firewall for your local network only. Ollama has no authentication, so never expose that port to the internet.
 
-Expect it to be slower and less accurate than Claude. With `qwen3-vl:8b` on a consumer GPU, 8 of the 10 dev invoices came out fully right, in 10 to 60 seconds each; one had a wrong diacritic in the supplier name, and on one the model kept thinking until it hit the output cap and was flagged `extraction_invalid` after about 3 minutes. The validation rules still catch wrong totals, because the model never decides whether an invoice is valid.
+Expect it to be slower and less accurate than Claude. With `qwen3-vl:8b` on a consumer GPU, 8 of the 10 dev invoices came out fully right, in 10 to 60 seconds each; one had a wrong diacritic in the supplier name, and on one the model got stuck reasoning in circles until it hit the output cap and was flagged `extraction_invalid` after about 3 minutes. (Thinking is turned off in the request, but this model build still thinks somewhat; a model without a thinking mode may avoid that.) The validation rules still catch wrong totals, because the model never decides whether an invoice is valid.
 
 ### End-to-end test
 

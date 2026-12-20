@@ -1,9 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import type { ExtractionResult, Extractor } from "./extractor.ts";
-import { parseOutput, runAttempts, type Attempt } from "./output.ts";
+import type { ExtractionResult, NamedExtractor } from "./extractor.ts";
+import { cutOff, parseOutput, runAttempts, type Attempt } from "./output.ts";
 import { SYSTEM_PROMPT, USER_INSTRUCTION } from "./prompt.ts";
-import { RawExtractionSchema } from "./schema.ts";
+import { RAW_EXTRACTION_JSON_SCHEMA } from "./schema.ts";
 
 /** The model used when `CLAUDE_MODEL` is not set. */
 export const DEFAULT_MODEL = "claude-sonnet-5-5";
@@ -27,11 +26,6 @@ export type ClaudeExtractorOptions = {
   /** Clock for the metadata timestamp; injectable for tests. */
   now?: () => Date;
 };
-
-export type ClaudeExtractor = Extractor & { readonly model: string };
-
-/** The JSON schema the reply must match, derived once from the Zod schema. */
-const OUTPUT_SCHEMA = zodOutputFormat(RawExtractionSchema).schema;
 
 /**
  * The request: the prompt and the PDF, nothing else. No file name, no
@@ -59,7 +53,7 @@ function buildRequest(model: string, pdf: Uint8Array): Anthropic.MessageCreatePa
         ],
       },
     ],
-    output_config: { format: { type: "json_schema", schema: OUTPUT_SCHEMA } },
+    output_config: { format: { type: "json_schema", schema: RAW_EXTRACTION_JSON_SCHEMA } },
   };
 }
 
@@ -74,7 +68,7 @@ function readReply(message: Anthropic.Message): Attempt {
     return { kind: "failed", reason: `The model declined the request (${category}).`, text };
   }
   if (message.stop_reason === "max_tokens") {
-    return { kind: "invalid", reason: "The output was cut off at the token limit.", text };
+    return cutOff(text);
   }
   return parseOutput(text);
 }
@@ -98,7 +92,7 @@ export function createClaudeExtractor({
   client,
   model = DEFAULT_MODEL,
   now = () => new Date(),
-}: ClaudeExtractorOptions): ClaudeExtractor {
+}: ClaudeExtractorOptions): NamedExtractor {
   async function attempt(pdf: Uint8Array): Promise<Attempt> {
     try {
       return readReply(await client.messages.create(buildRequest(model, pdf)));
@@ -125,7 +119,7 @@ export function createClaudeExtractor({
  */
 export function createClaudeExtractorFromEnv(
   env: Record<string, string | undefined> = process.env,
-): ClaudeExtractor {
+): NamedExtractor {
   const apiKey = env.ANTHROPIC_API_KEY?.trim();
   if (!apiKey) {
     throw new Error(

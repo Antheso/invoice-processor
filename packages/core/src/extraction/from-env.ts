@@ -1,5 +1,5 @@
 import { createClaudeExtractorFromEnv } from "./claude.ts";
-import type { Extractor } from "./extractor.ts";
+import type { NamedExtractor } from "./extractor.ts";
 import { createOllamaExtractor, DEFAULT_OLLAMA_BASE_URL, DEFAULT_OLLAMA_MODEL } from "./ollama.ts";
 
 type Env = Record<string, string | undefined>;
@@ -12,7 +12,7 @@ function ollamaBaseUrl(env: Env): string {
       `OLLAMA_BASE_URL must be an http URL such as ${DEFAULT_OLLAMA_BASE_URL}, got "${value}".`,
     );
   }
-  return url.origin;
+  return value.replace(/\/+$/, "");
 }
 
 /**
@@ -21,9 +21,7 @@ function ollamaBaseUrl(env: Env): string {
  * `OLLAMA_BASE_URL` and `OLLAMA_MODEL`). Loading `.env` is up to the entry
  * point.
  */
-export function createExtractorFromEnv(
-  env: Env = process.env,
-): Extractor & { readonly model: string } {
+export function createExtractorFromEnv(env: Env = process.env): NamedExtractor {
   const choice = env.EXTRACTOR?.trim() || "claude";
   switch (choice) {
     case "claude":
