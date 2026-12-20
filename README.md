@@ -85,7 +85,9 @@ pnpm test
 | `pnpm run reset` | Clear the database, re-seed the company and suppliers, and refill the inbox from all samples |
 | `pnpm generate-samples` | Regenerate the sample invoices |
 
-`eval` is a placeholder for now: it prints "not implemented yet" and exits with an error until its feature lands. Use `pnpm run pipeline`, because `pnpm pipeline` is a built-in pnpm command.
+Use `pnpm run pipeline`, because `pnpm pipeline` is a built-in pnpm command.
+
+`pnpm eval` runs the configured extractor (`EXTRACTOR`, as for `extract`) on every sample invoice, then prints per-field and overall accuracy for the dev and holdout sets and lists the dev mismatches. It saves everything to `evals/results/<timestamp>-<model>.json`: the scores, every mismatch (holdout included) and each invoice's raw model output, so a wrong value can be traced to the model or to normalization, and runs can be compared. Holdout mismatches are printed only with `pnpm eval --show-holdout`; don't look at them, or at the holdout part of a results file, while tuning the prompt.
 
 A demo run: `pnpm run reset`, then `pnpm run pipeline`. The database is `data/invoice-processor.db` and the inbox `data/inbox/` (both git-ignored); set `DATABASE_PATH` or `INBOX_DIR` in `.env` to use others. Invoices without flags are posted to the mock ERP over HTTP (`ERP_BASE_URL`, by default the local server's `/mock-erp`) and end up `posted`; the Ledger tab shows what it received. The mock ERP runs inside the server, so start `pnpm dev` before `pnpm run pipeline`: without it, the clean invoices are flagged `posting_failed` ("the ERP could not be reached") instead. The "Run pipeline" button in the UI always has the server running.
 
