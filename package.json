@@ -15,7 +15,7 @@
     "format": "prettier --write .",
     "typecheck": "pnpm --recursive typecheck",
     "pipeline": "pnpm --filter @invoice-processor/server run pipeline",
-    "eval": "echo 'eval: not implemented yet' && exit 1",
+    "eval": "pnpm --filter @invoice-processor/evals eval",
     "extract": "pnpm --filter @invoice-processor/core extract",
     "mcp": "pnpm --filter @invoice-processor/server mcp",
     "reset": "pnpm --filter @invoice-processor/core run reset",

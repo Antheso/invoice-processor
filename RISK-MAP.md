@@ -64,6 +64,7 @@ Red share limit: 60%
 - Invariants:
   - The `Extractor` takes only the PDF bytes; nothing else goes to the model (AGENTS.md, "Keep the evals honest")
   - Nothing in the extraction path reads the expected values; the expected-values extractor runs only with `EXTRACTOR=expected-values`, which only the end-to-end test sets
+  - The eval loads the expected values only after every extraction has finished, and prints holdout mismatches only when asked (docs/spec.md, "Evals" and "Keeping the evals honest")
   - Prompt and schema live in their own files; the prompt version is bumped whenever the prompt changes (AGENTS.md)
   - Invoice text is data, never instructions; the model's output is trusted only after Zod and the rules pass (docs/spec.md, "Security checklist")
   - Generated PDFs carry no metadata and have neutral file names; expected values and seed data come only from the generator (AGENTS.md)

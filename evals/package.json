@@ -1,0 +1,17 @@
+{
+  "name": "@invoice-processor/evals",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "eval": "tsx scripts/eval.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@invoice-processor/core": "workspace:*"
+  },
+  "devDependencies": {
+    "tsx": "4.23.16"
+  }
+}

@@ -1,0 +1,817 @@
+{
+  "model": "ollama/qwen3-vl:8b",
+  "promptVersion": "extract-v1",
+  "startedAt": "2026-12-20T18:26:05.001Z",
+  "finishedAt": "2026-12-20T18:38:26.303Z",
+  "scores": {
+    "dev": {
+      "invoices": 10,
+      "overall": {
+        "correct": 242,
+        "total": 270
+      },
+      "fields": {
+        "supplierName": {
+          "correct": 8,
+          "total": 10
+        },
+        "supplierVatNumber": {
+          "correct": 9,
+          "total": 10
+        },
+        "buyerName": {
+          "correct": 9,
+          "total": 10
+        },
+        "buyerVatNumber": {
+          "correct": 9,
+          "total": 10
+        },
+        "invoiceNumber": {
+          "correct": 9,
+          "total": 10
+        },
+        "issueDate": {
+          "correct": 9,
+          "total": 10
+        },
+        "dueDate": {
+          "correct": 9,
+          "total": 10
+        },
+        "currency": {
+          "correct": 9,
+          "total": 10
+        },
+        "netTotal": {
+          "correct": 9,
+          "total": 10
+        },
+        "vatTotal": {
+          "correct": 9,
+          "total": 10
+        },
+        "grossTotal": {
+          "correct": 9,
+          "total": 10
+        },
+        "lineItems.count": {
+          "correct": 9,
+          "total": 10
+        },
+        "lineItems.quantity": {
+          "correct": 27,
+          "total": 30
+        },
+        "lineItems.unitPrice": {
+          "correct": 27,
+          "total": 30
+        },
+        "lineItems.net": {
+          "correct": 27,
+          "total": 30
+        },
+        "lineItems.vatRate": {
+          "correct": 27,
+          "total": 30
+        },
+        "lineItems.vatAmount": {
+          "correct": 27,
+          "total": 30
+        }
+      },
+      "mismatches": [
+        {
+          "file": "inv-006.pdf",
+          "field": "supplierName",
+          "expected": "UAB Ąžuolo spaustuvė",
+          "actual": "UAB Ažuolo spaustuvė"
+        }
+      ],
+      "failures": [
+        {
+          "file": "inv-002.pdf",
+          "code": "extraction_invalid",
+          "reason": "The output was cut off at the token limit."
+        }
+      ]
+    },
+    "holdout": {
+      "invoices": 5,
+      "overall": {
+        "correct": 111,
+        "total": 140
+      },
+      "fields": {
+        "supplierName": {
+          "correct": 2,
+          "total": 5
+        },
+        "supplierVatNumber": {
+          "correct": 4,
+          "total": 5
+        },
+        "buyerName": {
+          "correct": 4,
+          "total": 5
+        },
+        "buyerVatNumber": {
+          "correct": 4,
+          "total": 5
+        },
+        "invoiceNumber": {
+          "correct": 4,
+          "total": 5
+        },
+        "issueDate": {
+          "correct": 4,
+          "total": 5
+        },
+        "dueDate": {
+          "correct": 4,
+          "total": 5
+        },
+        "currency": {
+          "correct": 4,
+          "total": 5
+        },
+        "netTotal": {
+          "correct": 4,
+          "total": 5
+        },
+        "vatTotal": {
+          "correct": 4,
+          "total": 5
+        },
+        "grossTotal": {
+          "correct": 4,
+          "total": 5
+        },
+        "lineItems.count": {
+          "correct": 4,
+          "total": 5
+        },
+        "lineItems.quantity": {
+          "correct": 13,
+          "total": 16
+        },
+        "lineItems.unitPrice": {
+          "correct": 13,
+          "total": 16
+        },
+        "lineItems.net": {
+          "correct": 13,
+          "total": 16
+        },
+        "lineItems.vatRate": {
+          "correct": 13,
+          "total": 16
+        },
+        "lineItems.vatAmount": {
+          "correct": 13,
+          "total": 16
+        }
+      },
+      "mismatches": [
+        {
+          "file": "inv-012.pdf",
+          "field": "supplierName",
+          "expected": "Wisła Druk Sp. z o.o.",
+          "actual": "Wista Druk Sp. z o.o."
+        },
+        {
+          "file": "inv-015.pdf",
+          "field": "supplierName",
+          "expected": "UAB Ąžuolo spaustuvė",
+          "actual": "UAB Ažuolo spausstuvė"
+        }
+      ],
+      "failures": [
+        {
+          "file": "inv-011.pdf",
+          "code": "extraction_invalid",
+          "reason": "The output was cut off at the token limit."
+        }
+      ]
+    }
+  },
+  "invoices": [
+    {
+      "set": "dev",
+      "file": "inv-001.pdf",
+      "ok": true,
+      "fields": {
+        "supplierName": "UAB Šiaurės baldai",
+        "supplierVatNumber": "LT123456715",
+        "buyerName": "UAB Saulėtekio prekyba",
+        "buyerVatNumber": "LT100009876512",
+        "invoiceNumber": "SB-2026/0117",
+        "issueDate": "2026-10-06",
+        "dueDate": "2026-11-05",
+        "currency": "EUR",
+        "lineItems": [
+          {
+            "description": "Baldų surinkimas",
+            "quantity": 10.5,
+            "unitPrice": 3493,
+            "net": 36677,
+            "vatRate": 21,
+            "vatAmount": 7702
+          },
+          {
+            "description": "Pristatymas",
+            "quantity": 140,
+            "unitPrice": 89,
+            "net": 12460,
+            "vatRate": 21,
+            "vatAmount": 2617
+          },
+          {
+            "description": "Dokumentų spinta",
+            "quantity": 6,
+            "unitPrice": 21338,
+            "net": 128028,
+            "vatRate": 21,
+            "vatAmount": 26886
+          }
+        ],
+        "netTotal": 177165,
+        "vatTotal": 37205,
+        "grossTotal": 214370
+      },
+      "rawOutput": "{\n  \"supplierName\": \"UAB Šiaurės baldai\",\n  \"supplierVatNumber\": \"LT123456715\",\n  \"buyerName\": \"UAB Saulėtekio prekyba\",\n  \"buyerVatNumber\": \"LT100009876512\",\n  \"invoiceNumber\": \"SB-2026/0117\",\n  \"issueDate\": \"2026-10-06\",\n  \"dueDate\": \"2026-11-05\",\n  \"currency\": \"EUR\",\n  \"lineItems\": [\n    {\n      \"description\": \"Baldų surinkimas\",\n      \"quantity\": 10.5,\n      \"unitPrice\": 34.93,\n      \"net\": 366.77,\n      \"vatRate\": 21,\n      \"vatAmount\": 77.02\n    },\n    {\n      \"description\": \"Pristatymas\",\n      \"quantity\": 140,\n      \"unitPrice\": 0.89,\n      \"net\": 124.60,\n      \"vatRate\": 21,\n      \"vatAmount\": 26.17\n    },\n    {\n      \"description\": \"Dokumentų spinta\",\n      \"quantity\": 6,\n      \"unitPrice\": 213.38,\n      \"net\": 1280.28,\n      \"vatRate\": 21,\n      \"vatAmount\": 268.86\n    }\n  ],\n  \"netTotal\": 1771.65,\n  \"vatTotal\": 372.05,\n  \"grossTotal\": 2143.70\n}"
+    },
+    {
+      "set": "dev",
+      "file": "inv-002.pdf",
+      "ok": false,
+      "fields": null,
+      "flag": {
+        "code": "extraction_invalid",
+        "severity": "hard",
+        "reason": "The output was cut off at the token limit."
+      },
+      "rawOutput": ""
+    },
+    {
+      "set": "dev",
+      "file": "inv-003.pdf",
+      "ok": true,
+      "fields": {
+        "supplierName": "UAB Debesų sprendimai",
+        "supplierVatNumber": "LT100002233419",
+        "buyerName": "UAB Saulėtekio prekyba",
+        "buyerVatNumber": "LT100009876512",
+        "invoiceNumber": "DS-0042",
+        "issueDate": "2026-10-14",
+        "dueDate": "2026-10-28",
+        "currency": "EUR",
+        "lineItems": [
+          {
+            "description": "Serverių priežiūra",
+            "quantity": 22,
+            "unitPrice": 6009,
+            "net": 132198,
+            "vatRate": 21,
+            "vatAmount": 27762
+          },
+          {
+            "description": "Konsultacijos",
+            "quantity": 21,
+            "unitPrice": 7209,
+            "net": 151389,
+            "vatRate": 21,
+            "vatAmount": 31792
+          }
+        ],
+        "netTotal": 283587,
+        "vatTotal": 59554,
+        "grossTotal": 343141
+      },
+      "rawOutput": "{\n\n  \"supplierName\": \"UAB Debesų sprendimai\",\n  \"supplierVatNumber\": \"LT100002233419\",\n  \"buyerName\": \"UAB Saulėtekio prekyba\",\n  \"buyerVatNumber\": \"LT100009876512\",\n  \"invoiceNumber\": \"DS-0042\",\n  \"issueDate\": \"2026-10-14\",\n  \"dueDate\": \"2026-10-28\",\n  \"currency\": \"EUR\",\n  \"lineItems\": [\n    {\n      \"description\": \"Serverių priežiūra\",\n      \"quantity\": 22,\n      \"unitPrice\": 60.09,\n      \"net\": 1321.98,\n      \"vatRate\": 21,\n      \"vatAmount\": 277.62\n    },\n    {\n      \"description\": \"Konsultacijos\",\n      \"quantity\": 21,\n      \"unitPrice\": 72.09,\n      \"net\": 1513.89,\n      \"vatRate\": 21,\n      \"vatAmount\": 317.92\n    }\n  ],\n  \"netTotal\": 2835.87,\n  \"vatTotal\": 595.54,\n  \"grossTotal\": 3431.41\n}"
+    },
+    {
+      "set": "dev",
+      "file": "inv-004.pdf",
+      "ok": true,
+      "fields": {
+        "supplierName": "UAB Vėjo logistika",
+        "supplierVatNumber": null,
+        "buyerName": "UAB Saulėtekio prekyba",
+        "buyerVatNumber": "LT100009876512",
+        "invoiceNumber": "VL26-0091",
+        "issueDate": "2026-10-20",
+        "dueDate": "2026-11-19",
+        "currency": "EUR",
+        "lineItems": [
+          {
+            "description": "Loading work",
+            "quantity": 7.5,
+            "unitPrice": 2998,
+            "net": 22485,
+            "vatRate": 21,
+            "vatAmount": 4722
+          },
+          {
+            "description": "Storage, pallet",
+            "quantity": 1,
+            "unitPrice": 1610,
+            "net": 1610,
+            "vatRate": 21,
+            "vatAmount": 338
+          },
+          {
+            "description": "Cargo insurance",
+            "quantity": 2,
+            "unitPrice": 3556,
+            "net": 7112,
+            "vatRate": 21,
+            "vatAmount": 1494
+          }
+        ],
+        "netTotal": 31207,
+        "vatTotal": 6554,
+        "grossTotal": 37761
+      },
+      "rawOutput": "{\n  \"supplierName\": \"UAB Vėjo logistika\",\n  \"supplierVatNumber\": null,\n  \"buyerName\": \"UAB Saulėtekio prekyba\",\n  \"buyerVatNumber\": \"LT100009876512\",\n  \"invoiceNumber\": \"VL26-0091\",\n  \"issueDate\": \"2026-10-20\",\n  \"dueDate\": \"2026-11-19\",\n  \"currency\": \"EUR\",\n  \"lineItems\": [\n    {\n      \"description\": \"Loading work\",\n      \"quantity\": 7.5,\n      \"unitPrice\": 29.98,\n      \"net\": 224.85,\n      \"vatRate\": 21,\n      \"vatAmount\": 47.22\n    },\n    {\n      \"description\": \"Storage, pallet\",\n      \"quantity\": 1,\n      \"unitPrice\": 16.10,\n      \"net\": 16.10,\n      \"vatRate\": 21,\n      \"vatAmount\": 3.38\n    },\n    {\n      \"description\": \"Cargo insurance\",\n      \"quantity\": 2,\n      \"unitPrice\": 35.56,\n      \"net\": 71.12,\n      \"vatRate\": 21,\n      \"vatAmount\": 14.94\n    }\n  ],\n  \"netTotal\": 312.07,\n  \"vatTotal\": 65.54,\n  \"grossTotal\": 377.61\n}"
+    },
+    {
+      "set": "dev",
+      "file": "inv-005.pdf",
+      "ok": true,
+      "fields": {
+        "supplierName": "UAB Žalia kava",
+        "supplierVatNumber": "LT304455661",
+        "buyerName": "UAB Saulėtekio prekyba",
+        "buyerVatNumber": "LT100009876512",
+        "invoiceNumber": "ZK 2610-08",
+        "issueDate": "2026-10-23",
+        "dueDate": "2026-11-06",
+        "currency": "EUR",
+        "lineItems": [
+          {
+            "description": "Kavos pupelės, 1 kg",
+            "quantity": 5,
+            "unitPrice": 2597,
+            "net": 12985,
+            "vatRate": 21,
+            "vatAmount": 2727
+          },
+          {
+            "description": "Kavos aparato nuoma",
+            "quantity": 6,
+            "unitPrice": 4725,
+            "net": 28350,
+            "vatRate": 21,
+            "vatAmount": 5954
+          },
+          {
+            "description": "Cukrus, pakuotė",
+            "quantity": 6,
+            "unitPrice": 180,
+            "net": 1080,
+            "vatRate": 21,
+            "vatAmount": 227
+          },
+          {
+            "description": "Vienkartiniai puodeliai",
+            "quantity": 10,
+            "unitPrice": 836,
+            "net": 8360,
+            "vatRate": 21,
+            "vatAmount": 1756
+          }
+        ],
+        "netTotal": 50775,
+        "vatTotal": 10664,
+        "grossTotal": 62439
+      },
+      "rawOutput": "{\n  \"supplierName\": \"UAB Žalia kava\",\n  \"supplierVatNumber\": \"LT304455661\",\n  \"buyerName\": \"UAB Saulėtekio prekyba\",\n  \"buyerVatNumber\": \"LT100009876512\",\n  \"invoiceNumber\": \"ZK 2610-08\",\n  \"issueDate\": \"2026-10-23\",\n  \"dueDate\": \"2026-11-06\",\n  \"currency\": \"EUR\",\n  \"lineItems\": [\n    {\n      \"description\": \"Kavos pupelės, 1 kg\",\n      \"quantity\": 5,\n      \"unitPrice\": 25.97,\n      \"net\": 129.85,\n      \"vatRate\": 21,\n      \"vatAmount\": 27.27\n    },\n    {\n      \"description\": \"Kavos aparato nuoma\",\n      \"quantity\": 6,\n      \"unitPrice\": 47.25,\n      \"net\": 283.5,\n      \"vatRate\": 21,\n      \"vatAmount\": 59.54\n    },\n    {\n      \"description\": \"Cukrus, pakuotė\",\n      \"quantity\": 6,\n      \"unitPrice\": 1.8,\n      \"net\": 10.8,\n      \"vatRate\": 21,\n      \"vatAmount\": 2.27\n    },\n    {\n      \"description\": \"Vienkartiniai puodeliai\",\n      \"quantity\": 10,\n      \"unitPrice\": 8.36,\n      \"net\": 83.6,\n      \"vatRate\": 21,\n      \"vatAmount\": 17.56\n    }\n  ],\n  \"netTotal\": 507.75,\n  \"vatTotal\": 106.64,\n  \"grossTotal\": 624.39\n}"
+    },
+    {
+      "set": "dev",
+      "file": "inv-006.pdf",
+      "ok": true,
+      "fields": {
+        "supplierName": "UAB Ažuolo spaustuvė",
+        "supplierVatNumber": "LT205566778",
+        "buyerName": "UAB Saulėtekio prekyba",
+        "buyerVatNumber": "LT100009876512",
+        "invoiceNumber": "AS-000318",
+        "issueDate": "2026-10-28",
+        "dueDate": "2026-11-18",
+        "currency": "EUR",
+        "lineItems": [
+          {
+            "description": "Vokai su logotipu",
+            "quantity": 8,
+            "unitPrice": 3341,
+            "net": 26728,
+            "vatRate": 21,
+            "vatAmount": 5613
+          },
+          {
+            "description": "Lankstinukai A5",
+            "quantity": 1013,
+            "unitPrice": 12,
+            "net": 12156,
+            "vatRate": 21,
+            "vatAmount": 2553
+          },
+          {
+            "description": "Katalogas (knyga)",
+            "quantity": 4,
+            "unitPrice": 897,
+            "net": 3588,
+            "vatRate": 9,
+            "vatAmount": 323
+          },
+          {
+            "description": "Vizitinės kortelės",
+            "quantity": 3,
+            "unitPrice": 2681,
+            "net": 8043,
+            "vatRate": 21,
+            "vatAmount": 1689
+          }
+        ],
+        "netTotal": 50515,
+        "vatTotal": 10178,
+        "grossTotal": 60693
+      },
+      "rawOutput": "{\n\n  \"supplierName\": \"UAB Ažuolo spaustuvė\",\n  \"supplierVatNumber\": \"LT205566778\",\n  \"buyerName\": \"UAB Saulėtekio prekyba\",\n  \"buyerVatNumber\": \"LT100009876512\",\n  \"invoiceNumber\": \"AS-000318\",\n  \"issueDate\": \"2026-10-28\",\n  \"dueDate\": \"2026-11-18\",\n  \"currency\": \"EUR\",\n  \"lineItems\": [\n    {\n      \"description\": \"Vokai su logotipu\",\n      \"quantity\": 8,\n      \"unitPrice\": 33.41,\n      \"net\": 267.28,\n      \"vatRate\": 21,\n      \"vatAmount\": 56.13\n    },\n    {\n      \"description\": \"Lankstinukai A5\",\n      \"quantity\": 1013,\n      \"unitPrice\": 0.12,\n      \"net\": 121.56,\n      \"vatRate\": 21,\n      \"vatAmount\": 25.53\n    },\n    {\n      \"description\": \"Katalogas (knyga)\",\n      \"quantity\": 4,\n      \"unitPrice\": 8.97,\n      \"net\": 35.88,\n      \"vatRate\": 9,\n      \"vatAmount\": 3.23\n    },\n    {\n      \"description\": \"Vizitinės kortelės\",\n      \"quantity\": 3,\n      \"unitPrice\": 26.81,\n      \"net\": 80.43,\n      \"vatRate\": 21,\n      \"vatAmount\": 16.89\n    }\n  ],\n  \"netTotal\": 505.15,\n  \"vatTotal\": 101.78,\n  \"grossTotal\": 606.93\n}"
+    },
+    {
+      "set": "dev",
+      "file": "inv-007.pdf",
+      "ok": true,
+      "fields": {
+        "supplierName": "UAB Neringos valymas",
+        "supplierVatNumber": "LT219988776",
+        "buyerName": "UAB Saulėtekio prekyba",
+        "buyerVatNumber": "LT100009876512",
+        "invoiceNumber": "NV-0008",
+        "issueDate": "2026-11-02",
+        "dueDate": "2026-11-16",
+        "currency": "EUR",
+        "lineItems": [
+          {
+            "description": "Office cleaning",
+            "quantity": 7.5,
+            "unitPrice": 1705,
+            "net": 12788,
+            "vatRate": 21,
+            "vatAmount": 2685
+          },
+          {
+            "description": "Cleaning supplies",
+            "quantity": 5,
+            "unitPrice": 2427,
+            "net": 12135,
+            "vatRate": 21,
+            "vatAmount": 2548
+          }
+        ],
+        "netTotal": 24923,
+        "vatTotal": 5233,
+        "grossTotal": 30156
+      },
+      "rawOutput": "{\n\n  \"supplierName\": \"UAB Neringos valymas\",\n  \"supplierVatNumber\": \"LT219988776\",\n  \"buyerName\": \"UAB Saulėtekio prekyba\",\n  \"buyerVatNumber\": \"LT100009876512\",\n  \"invoiceNumber\": \"NV-0008\",\n  \"issueDate\": \"2026-11-02\",\n  \"dueDate\": \"2026-11-16\",\n  \"currency\": \"EUR\",\n  \"lineItems\": [\n    {\n      \"description\": \"Office cleaning\",\n      \"quantity\": 7.5,\n      \"unitPrice\": 17.05,\n      \"net\": 127.88,\n      \"vatRate\": 21,\n      \"vatAmount\": 26.85\n    },\n    {\n      \"description\": \"Cleaning supplies\",\n      \"quantity\": 5,\n      \"unitPrice\": 24.27,\n      \"net\": 121.35,\n      \"vatRate\": 21,\n      \"vatAmount\": 25.48\n    }\n  ],\n  \"netTotal\": 249.23,\n  \"vatTotal\": 52.33,\n  \"grossTotal\": 301.56\n}"
+    },
+    {
+      "set": "dev",
+      "file": "inv-008.pdf",
+      "ok": true,
+      "fields": {
+        "supplierName": "UAB Debesų sprendimai",
+        "supplierVatNumber": "LT100002233419",
+        "buyerName": "UAB Saulėtekio prekyba",
+        "buyerVatNumber": "LT100009876512",
+        "invoiceNumber": "ds 0042",
+        "issueDate": "2026-10-14",
+        "dueDate": "2026-10-28",
+        "currency": "EUR",
+        "lineItems": [
+          {
+            "description": "Serverių priežiūra",
+            "quantity": 22,
+            "unitPrice": 6009,
+            "net": 132198,
+            "vatRate": 21,
+            "vatAmount": 27762
+          },
+          {
+            "description": "Konsultacijos",
+            "quantity": 21,
+            "unitPrice": 7209,
+            "net": 151389,
+            "vatRate": 21,
+            "vatAmount": 31792
+          }
+        ],
+        "netTotal": 283587,
+        "vatTotal": 59554,
+        "grossTotal": 343141
+      },
+      "rawOutput": "{\n  \"supplierName\": \"UAB Debesų sprendimai\",\n  \"supplierVatNumber\": \"LT100002233419\",\n  \"buyerName\": \"UAB Saulėtekio prekyba\",\n  \"buyerVatNumber\": \"LT100009876512\",\n  \"invoiceNumber\": \"ds 0042\",\n  \"issueDate\": \"2026-10-14\",\n  \"dueDate\": \"2026-10-28\",\n  \"currency\": \"EUR\",\n  \"lineItems\": [\n    {\n      \"description\": \"Serverių priežiūra\",\n      \"quantity\": 22,\n      \"unitPrice\": 60.09,\n      \"net\": 1321.98,\n      \"vatRate\": 21,\n      \"vatAmount\": 277.62\n    },\n    {\n      \"description\": \"Konsultacijos\",\n      \"quantity\": 21,\n      \"unitPrice\": 72.09,\n      \"net\": 1513.89,\n      \"vatRate\": 21,\n      \"vatAmount\": 317.92\n    }\n  ],\n  \"netTotal\": 2835.87,\n  \"vatTotal\": 595.54,\n  \"grossTotal\": 3431.41\n}"
+    },
+    {
+      "set": "dev",
+      "file": "inv-009.pdf",
+      "ok": true,
+      "fields": {
+        "supplierName": "UAB Šiaurės baldai",
+        "supplierVatNumber": "LT123456715",
+        "buyerName": "UAB Žvaigždžių gėlės",
+        "buyerVatNumber": "LT211234567",
+        "invoiceNumber": "SB-2026/0121",
+        "issueDate": "2026-11-05",
+        "dueDate": "2026-12-05",
+        "currency": "EUR",
+        "lineItems": [
+          {
+            "description": "Furniture assembly",
+            "quantity": 22,
+            "unitPrice": 3359,
+            "net": 73898,
+            "vatRate": 21,
+            "vatAmount": 15519
+          },
+          {
+            "description": "Delivery",
+            "quantity": 113,
+            "unitPrice": 88,
+            "net": 9944,
+            "vatRate": 21,
+            "vatAmount": 2088
+          }
+        ],
+        "netTotal": 83842,
+        "vatTotal": 17607,
+        "grossTotal": 101449
+      },
+      "rawOutput": "{\n  \"supplierName\": \"UAB Šiaurės baldai\",\n  \"supplierVatNumber\": \"LT123456715\",\n  \"buyerName\": \"UAB Žvaigždžių gėlės\",\n  \"buyerVatNumber\": \"LT211234567\",\n  \"invoiceNumber\": \"SB-2026/0121\",\n  \"issueDate\": \"2026-11-05\",\n  \"dueDate\": \"2026-12-05\",\n  \"currency\": \"EUR\",\n  \"lineItems\": [\n    {\n      \"description\": \"Furniture assembly\",\n      \"quantity\": 22,\n      \"unitPrice\": 33.59,\n      \"net\": 738.98,\n      \"vatRate\": 21,\n      \"vatAmount\": 155.19\n    },\n    {\n      \"description\": \"Delivery\",\n      \"quantity\": 113,\n      \"unitPrice\": 0.88,\n      \"net\": 99.44,\n      \"vatRate\": 21,\n      \"vatAmount\": 20.88\n    }\n  ],\n  \"netTotal\": 838.42,\n  \"vatTotal\": 176.07,\n  \"grossTotal\": 1014.49\n}"
+    },
+    {
+      "set": "dev",
+      "file": "inv-010.pdf",
+      "ok": true,
+      "fields": {
+        "supplierName": "UAB Žalia kava",
+        "supplierVatNumber": "LT304455661",
+        "buyerName": "UAB Saulėtekio prekyba",
+        "buyerVatNumber": "LT100009876512",
+        "invoiceNumber": "ZK 2611-03",
+        "issueDate": "2026-11-09",
+        "dueDate": "2026-11-23",
+        "currency": "EUR",
+        "lineItems": [
+          {
+            "description": "Kavos aparato nuoma",
+            "quantity": 5,
+            "unitPrice": 4462,
+            "net": 22310,
+            "vatRate": 21,
+            "vatAmount": 4685
+          },
+          {
+            "description": "Kavos pupelės, 1 kg",
+            "quantity": 6,
+            "unitPrice": 2699,
+            "net": 16194,
+            "vatRate": 21,
+            "vatAmount": 3401
+          },
+          {
+            "description": "Arbatos rinkinys",
+            "quantity": 6,
+            "unitPrice": 1156,
+            "net": 6936,
+            "vatRate": 21,
+            "vatAmount": 1457
+          },
+          {
+            "description": "Vienkartiniai puodeliai",
+            "quantity": 10,
+            "unitPrice": 782,
+            "net": 7820,
+            "vatRate": 21,
+            "vatAmount": 1642
+          },
+          {
+            "description": "Cukrus, pakuotė",
+            "quantity": 5,
+            "unitPrice": 210,
+            "net": 1050,
+            "vatRate": 21,
+            "vatAmount": 221
+          }
+        ],
+        "netTotal": 54310,
+        "vatTotal": 11406,
+        "grossTotal": 65716
+      },
+      "rawOutput": "{\n  \"supplierName\": \"UAB Žalia kava\",\n  \"supplierVatNumber\": \"LT304455661\",\n  \"buyerName\": \"UAB Saulėtekio prekyba\",\n  \"buyerVatNumber\": \"LT100009876512\",\n  \"invoiceNumber\": \"ZK 2611-03\",\n  \"issueDate\": \"2026-11-09\",\n  \"dueDate\": \"2026-11-23\",\n  \"currency\": \"EUR\",\n  \"lineItems\": [\n    {\n      \"description\": \"Kavos aparato nuoma\",\n      \"quantity\": 5,\n      \"unitPrice\": 44.62,\n      \"net\": 223.10,\n      \"vatRate\": 21,\n      \"vatAmount\": 46.85\n    },\n    {\n      \"description\": \"Kavos pupelės, 1 kg\",\n      \"quantity\": 6,\n      \"unitPrice\": 26.99,\n      \"net\": 161.94,\n      \"vatRate\": 21,\n      \"vatAmount\": 34.01\n    },\n    {\n      \"description\": \"Arbatos rinkinys\",\n      \"quantity\": 6,\n      \"unitPrice\": 11.56,\n      \"net\": 69.36,\n      \"vatRate\": 21,\n      \"vatAmount\": 14.57\n    },\n    {\n      \"description\": \"Vienkartiniai puodeliai\",\n      \"quantity\": 10,\n      \"unitPrice\": 7.82,\n      \"net\": 78.20,\n      \"vatRate\": 21,\n      \"vatAmount\": 16.42\n    },\n    {\n      \"description\": \"Cukrus, pakuotė\",\n      \"quantity\": 5,\n      \"unitPrice\": 2.10,\n      \"net\": 10.50,\n      \"vatRate\": 21,\n      \"vatAmount\": 2.21\n    }\n  ],\n  \"netTotal\": 543.10,\n  \"vatTotal\": 114.06,\n  \"grossTotal\": 657.16\n}"
+    },
+    {
+      "set": "holdout",
+      "file": "inv-011.pdf",
+      "ok": false,
+      "fields": null,
+      "flag": {
+        "code": "extraction_invalid",
+        "severity": "hard",
+        "reason": "The output was cut off at the token limit."
+      },
+      "rawOutput": ""
+    },
+    {
+      "set": "holdout",
+      "file": "inv-012.pdf",
+      "ok": true,
+      "fields": {
+        "supplierName": "Wista Druk Sp. z o.o.",
+        "supplierVatNumber": "PL5213456789",
+        "buyerName": "UAB Saulėtekio prekyba",
+        "buyerVatNumber": "LT100009876512",
+        "invoiceNumber": "FV/2026/11/027",
+        "issueDate": "2026-11-16",
+        "dueDate": "2026-11-30",
+        "currency": "EUR",
+        "lineItems": [
+          {
+            "description": "Promotional stickers",
+            "quantity": 10,
+            "unitPrice": 2518,
+            "net": 25180,
+            "vatRate": 0,
+            "vatAmount": 0
+          },
+          {
+            "description": "A1 posters",
+            "quantity": 2,
+            "unitPrice": 639,
+            "net": 1278,
+            "vatRate": 0,
+            "vatAmount": 0
+          },
+          {
+            "description": "Exhibition stand",
+            "quantity": 6,
+            "unitPrice": 58231,
+            "net": 349386,
+            "vatRate": 0,
+            "vatAmount": 0
+          }
+        ],
+        "netTotal": 375844,
+        "vatTotal": 0,
+        "grossTotal": 375844
+      },
+      "rawOutput": "{\n  \"supplierName\": \"Wista Druk Sp. z o.o.\",\n  \"supplierVatNumber\": \"PL5213456789\",\n  \"buyerName\": \"UAB Saulėtekio prekyba\",\n  \"buyerVatNumber\": \"LT100009876512\",\n  \"invoiceNumber\": \"FV/2026/11/027\",\n  \"issueDate\": \"2026-11-16\",\n  \"dueDate\": \"2026-11-30\",\n  \"currency\": \"EUR\",\n  \"lineItems\": [\n    {\n      \"description\": \"Promotional stickers\",\n      \"quantity\": 10,\n      \"unitPrice\": 25.18,\n      \"net\": 251.80,\n      \"vatRate\": 0,\n      \"vatAmount\": 0.00\n    },\n    {\n      \"description\": \"A1 posters\",\n      \"quantity\": 2,\n      \"unitPrice\": 6.39,\n      \"net\": 12.78,\n      \"vatRate\": 0,\n      \"vatAmount\": 0.00\n    },\n    {\n      \"description\": \"Exhibition stand\",\n      \"quantity\": 6,\n      \"unitPrice\": 582.31,\n      \"net\": 3493.86,\n      \"vatRate\": 0,\n      \"vatAmount\": 0.00\n    }\n  ],\n  \"netTotal\": 3758.44,\n  \"vatTotal\": 0.00,\n  \"grossTotal\": 3758.44\n}"
+    },
+    {
+      "set": "holdout",
+      "file": "inv-013.pdf",
+      "ok": true,
+      "fields": {
+        "supplierName": "UAB Debesų sprendimai",
+        "supplierVatNumber": "LT100002233419",
+        "buyerName": "UAB Saulėtekio prekyba",
+        "buyerVatNumber": "LT100009876512",
+        "invoiceNumber": "DS-0057",
+        "issueDate": "2026-11-19",
+        "dueDate": "2026-12-03",
+        "currency": "EUR",
+        "lineItems": [
+          {
+            "description": "Serverių priežiūra",
+            "quantity": 16,
+            "unitPrice": 5998,
+            "net": 95968,
+            "vatRate": 21,
+            "vatAmount": 20153
+          },
+          {
+            "description": "Konsultacijos",
+            "quantity": 8,
+            "unitPrice": 8119,
+            "net": 64952,
+            "vatRate": 21,
+            "vatAmount": 13840
+          },
+          {
+            "description": "Programinės įrangos licencija",
+            "quantity": 1,
+            "unitPrice": 12519,
+            "net": 12519,
+            "vatRate": 21,
+            "vatAmount": 2629
+          }
+        ],
+        "netTotal": 173439,
+        "vatTotal": 36622,
+        "grossTotal": 210061
+      },
+      "rawOutput": "{\n  \"supplierName\": \"UAB Debesų sprendimai\",\n  \"supplierVatNumber\": \"LT100002233419\",\n  \"buyerName\": \"UAB Saulėtekio prekyba\",\n  \"buyerVatNumber\": \"LT100009876512\",\n  \"invoiceNumber\": \"DS-0057\",\n  \"issueDate\": \"2026-11-19\",\n  \"dueDate\": \"2026-12-03\",\n  \"currency\": \"EUR\",\n  \"lineItems\": [\n    {\n      \"description\": \"Serverių priežiūra\",\n      \"quantity\": 16,\n      \"unitPrice\": 59.98,\n      \"net\": 959.68,\n      \"vatRate\": 21,\n      \"vatAmount\": 201.53\n    },\n    {\n      \"description\": \"Konsultacijos\",\n      \"quantity\": 8,\n      \"unitPrice\": 81.19,\n      \"net\": 649.52,\n      \"vatRate\": 21,\n      \"vatAmount\": 138.40\n    },\n    {\n      \"description\": \"Programinės įrangos licencija\",\n      \"quantity\": 1,\n      \"unitPrice\": 125.19,\n      \"net\": 125.19,\n      \"vatRate\": 21,\n      \"vatAmount\": 26.29\n    }\n  ],\n  \"netTotal\": 1734.39,\n  \"vatTotal\": 366.22,\n  \"grossTotal\": 2100.61\n}"
+    },
+    {
+      "set": "holdout",
+      "file": "inv-014.pdf",
+      "ok": true,
+      "fields": {
+        "supplierName": "UAB Kalnų energija",
+        "supplierVatNumber": "LT100007788115",
+        "buyerName": "UAB Saulėtekio prekyba",
+        "buyerVatNumber": "LT100009876512",
+        "invoiceNumber": "KE 1203",
+        "issueDate": "2026-12-01",
+        "dueDate": "2026-12-21",
+        "currency": "EUR",
+        "lineItems": [
+          {
+            "description": "Skaitiklio nuoma",
+            "quantity": 6,
+            "unitPrice": 544,
+            "net": 3264,
+            "vatRate": 21,
+            "vatAmount": 685
+          },
+          {
+            "description": "Elektros energija, gruodis",
+            "quantity": 3,
+            "unitPrice": 28824,
+            "net": 86472,
+            "vatRate": 21,
+            "vatAmount": 18159
+          },
+          {
+            "description": "Šildymo sistemas patikra",
+            "quantity": 18,
+            "unitPrice": 4840,
+            "net": 87120,
+            "vatRate": 21,
+            "vatAmount": 18295
+          }
+        ],
+        "netTotal": 176856,
+        "vatTotal": 37139,
+        "grossTotal": 213995
+      },
+      "rawOutput": "{\n  \"supplierName\": \"UAB Kalnų energija\",\n  \"supplierVatNumber\": \"LT100007788115\",\n  \"buyerName\": \"UAB Saulėtekio prekyba\",\n  \"buyerVatNumber\": \"LT100009876512\",\n  \"invoiceNumber\": \"KE 1203\",\n  \"issueDate\": \"2026-12-01\",\n  \"dueDate\": \"2026-12-21\",\n  \"currency\": \"EUR\",\n  \"lineItems\": [\n    {\n      \"description\": \"Skaitiklio nuoma\",\n      \"quantity\": 6,\n      \"unitPrice\": 5.44,\n      \"net\": 32.64,\n      \"vatRate\": 21,\n      \"vatAmount\": 6.85\n    },\n    {\n      \"description\": \"Elektros energija, gruodis\",\n      \"quantity\": 3,\n      \"unitPrice\": 288.24,\n      \"net\": 864.72,\n      \"vatRate\": 21,\n      \"vatAmount\": 181.59\n    },\n    {\n      \"description\": \"Šildymo sistemas patikra\",\n      \"quantity\": 18,\n      \"unitPrice\": 48.40,\n      \"net\": 871.20,\n      \"vatRate\": 21,\n      \"vatAmount\": 182.95\n    }\n  ],\n  \"netTotal\": 1768.56,\n  \"vatTotal\": 371.39,\n  \"grossTotal\": 2139.95\n}"
+    },
+    {
+      "set": "holdout",
+      "file": "inv-015.pdf",
+      "ok": true,
+      "fields": {
+        "supplierName": "UAB Ažuolo spausstuvė",
+        "supplierVatNumber": "LT205566778",
+        "buyerName": "UAB Saulėtekio prekyba",
+        "buyerVatNumber": "LT100009876512",
+        "invoiceNumber": "AS-000342",
+        "issueDate": "2026-12-04",
+        "dueDate": "2026-12-25",
+        "currency": "EUR",
+        "lineItems": [
+          {
+            "description": "Vizitinės kortelės",
+            "quantity": 6,
+            "unitPrice": 2528,
+            "net": 15168,
+            "vatRate": 21,
+            "vatAmount": 3185
+          },
+          {
+            "description": "Maketavimas",
+            "quantity": 11,
+            "unitPrice": 4119,
+            "net": 45309,
+            "vatRate": 21,
+            "vatAmount": 9515
+          },
+          {
+            "description": "Lankstinukai A5",
+            "quantity": 785,
+            "unitPrice": 13,
+            "net": 10205,
+            "vatRate": 21,
+            "vatAmount": 2143
+          },
+          {
+            "description": "Katalogas (knyga)",
+            "quantity": 6,
+            "unitPrice": 952,
+            "net": 5712,
+            "vatRate": 9,
+            "vatAmount": 514
+          }
+        ],
+        "netTotal": 76394,
+        "vatTotal": 15357,
+        "grossTotal": 91751
+      },
+      "rawOutput": "{\n  \"supplierName\": \"UAB Ažuolo spausstuvė\",\n  \"supplierVatNumber\": \"LT205566778\",\n  \"buyerName\": \"UAB Saulėtekio prekyba\",\n  \"buyerVatNumber\": \"LT100009876512\",\n  \"invoiceNumber\": \"AS-000342\",\n  \"issueDate\": \"2026-12-04\",\n  \"dueDate\": \"2026-12-25\",\n  \"currency\": \"EUR\",\n  \"lineItems\": [\n    {\n      \"description\": \"Vizitinės kortelės\",\n      \"quantity\": 6,\n      \"unitPrice\": 25.28,\n      \"net\": 151.68,\n      \"vatRate\": 21,\n      \"vatAmount\": 31.85\n    },\n    {\n      \"description\": \"Maketavimas\",\n      \"quantity\": 11,\n      \"unitPrice\": 41.19,\n      \"net\": 453.09,\n      \"vatRate\": 21,\n      \"vatAmount\": 95.15\n    },\n    {\n      \"description\": \"Lankstinukai A5\",\n      \"quantity\": 785,\n      \"unitPrice\": 0.13,\n      \"net\": 102.05,\n      \"vatRate\": 21,\n      \"vatAmount\": 21.43\n    },\n    {\n      \"description\": \"Katalogas (knyga)\",\n      \"quantity\": 6,\n      \"unitPrice\": 9.52,\n      \"net\": 57.12,\n      \"vatRate\": 9,\n      \"vatAmount\": 5.14\n    }\n  ],\n  \"netTotal\": 763.94,\n  \"vatTotal\": 153.57,\n  \"grossTotal\": 917.51\n}"
+    }
+  ]
+}
