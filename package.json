@@ -17,6 +17,7 @@
     "pipeline": "pnpm --filter @invoice-processor/server run pipeline",
     "eval": "echo 'eval: not implemented yet' && exit 1",
     "extract": "pnpm --filter @invoice-processor/core extract",
+    "mcp": "pnpm --filter @invoice-processor/server mcp",
     "reset": "pnpm --filter @invoice-processor/core run reset",
     "generate-samples": "pnpm --filter @invoice-processor/core generate-samples"
   },

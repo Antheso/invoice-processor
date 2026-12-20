@@ -23,6 +23,7 @@ Node 24 (`.nvmrc`), pnpm.
 | `pnpm dev` | Server and web UI in watch mode |
 | `pnpm run pipeline` | Process new PDFs in the inbox and post the clean ones to the mock ERP; needs the server (`pnpm dev`) running, or they are flagged `posting_failed` (`pnpm pipeline` is a pnpm built-in) |
 | `pnpm eval` | Run the extraction eval (needs `ANTHROPIC_API_KEY`) |
+| `pnpm --silent mcp` | The MCP server over stdio (needs `COMPANY_ID` and the server running) |
 | `pnpm run extract <pdf>` | Extract one PDF with Claude and print the result (needs `ANTHROPIC_API_KEY`) |
 | `pnpm test` | Unit, API and component tests |
 | `pnpm test:e2e` | The Playwright test of the main demo path (local only; stop `pnpm dev` first) |
