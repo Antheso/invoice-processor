@@ -16,7 +16,8 @@ Everything generic lives in this folder; the repo's specifics live only in `RISK
 | `classify.mjs` | Puts files in zones; every other part calls it. Its usage is in its header comment. |
 | `hook.mjs` | PostToolUse hook: after an edit to a red or unmapped file, adds the file's entry and the red-zone rules to the agent's context. |
 | `risk-review.md` | The brief of the Risk check in a code review. |
-| `agents-section.md` | The section `init` adds to the repo's AGENTS.md (or CLAUDE.md): the red-zone rules and the PR's Risk section. |
+| `agents-section.md` | The section `init` adds to the repo's AGENTS.md (or CLAUDE.md): the red-zone rules. |
+| `pr-section.md` | The format of the Risk section that opens every PR description. |
 | `*.test.mjs` | Tests: `node --test '.claude/skills/risk-map/*.test.mjs'` |
 
 ## The rule
