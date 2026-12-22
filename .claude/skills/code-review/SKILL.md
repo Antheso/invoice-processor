@@ -12,7 +12,7 @@ Plus a third check when the repo has a `RISK-MAP.md` and the change touches its 
 
 - **Risk**: can the red-zone changes be broken? It tries to violate each invariant the map lists for them.
 
-All of them run as **parallel sub-agents** so they don't pollute each other's context, then this skill aggregates their findings. Start every sub-agent with a fresh context window.
+With red-zone changes, they run as **parallel sub-agents** so they don't pollute each other's context. Without any, one sub-agent does Standards and Spec together, to save tokens. This skill then aggregates the findings. Start every sub-agent with a fresh context window.
 
 Issues are tracked locally, not on GitHub: one Markdown file per ticket under `.scratch/<feature-slug>/issues/<NN>-<slug>.md`. The project spec is `docs/spec.md`.
 
@@ -24,7 +24,7 @@ Whatever the user said is the fixed point (a commit SHA, branch name, tag, `main
 
 The diff is `git diff --merge-base <fixed-point>` plus the untracked files (`git ls-files --others --exclude-standard`). List the commits with `git log <fixed-point>..HEAD --oneline`.
 
-Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty. A bad ref or empty diff should fail here, not inside two parallel sub-agents.
+Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty. A bad ref or empty diff should fail here, not inside the sub-agents.
 
 ### 2. Identify the spec source
 
@@ -33,7 +33,7 @@ Look for the originating spec, in this order:
 1. A ticket or spec path the user passed as an argument.
 2. Ticket references in the commit messages (e.g. `02-extraction`), read from the matching file under `.scratch/*/issues/`.
 3. A ticket under `.scratch/*/issues/` matching the branch name or the feature in the diff.
-4. `docs/spec.md`, the project spec. When a ticket is found, pass it **and** the relevant part of `docs/spec.md` to the Spec sub-agent.
+4. A feature spec in `docs/specs/` matching the branch name or the feature, then `docs/spec.md`, the project spec. When a ticket is found, pass it **and** the spec sections it names to the Spec sub-agent.
 5. If nothing is found, ask the user where the spec is. If they say there isn't one, the **Spec** sub-agent will skip and report "no spec available".
 
 ### 3. Identify the standards sources
@@ -68,9 +68,12 @@ Skip this step, and the Risk check, when the repo has no `RISK-MAP.md`.
 2. Read the diff of the green files against the map's red triggers. Each hunk that hits a trigger joins the red changes, quoted, with the trigger it hits.
 3. With no red files and no trigger hunks, the Risk check is skipped: say "No red-zone changes" in the report.
 
-### 5. Spawn the sub-agents in parallel
+### 5. Spawn the sub-agents
 
-Issue all the sub-agent calls together, in the foreground, and aggregate the reports they return.
+Pick by what step 4 found:
+
+- **Red changes** (or no `RISK-MAP.md`): one sub-agent per check. Issue all the calls together, in the foreground. Run Standards with `model: sonnet`, since it matches code against written rules; Spec runs on the session's model.
+- **Green only**: one sub-agent on the session's model, given both the Standards and the Spec prompt below. It reports under two headings and keeps the two apart.
 
 **Standards sub-agent prompt** should include:
 
@@ -101,6 +104,6 @@ A change can pass one axis and fail the other:
 - Code that follows every standard but implements the wrong thing → **Standards pass, Spec fail.**
 - Code that does exactly what the issue asked but breaks the project's conventions → **Spec pass, Standards fail.**
 
-Reporting them separately stops one axis from masking the other.
+Reporting them separately, even from one sub-agent, stops one axis from masking the other.
 
 The Risk check is separate for a different reason: it reads only the red-zone changes, where a bug would be costly and quiet, and its brief is to break them rather than to judge them. A change can pass Standards and Spec and still let a tenant read another's data.

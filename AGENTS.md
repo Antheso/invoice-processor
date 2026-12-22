@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Instructions for coding agents working in this repository. The full spec is [docs/spec.md](docs/spec.md): read it before starting any ticket, and don't add features outside it without asking.
+Instructions for coding agents working in this repository. The full spec is [docs/spec.md](docs/spec.md): read the sections your task touches (a ticket names them), and don't add features outside it without asking.
 
 ## Project
 
@@ -54,10 +54,7 @@ Run typecheck, lint and the tests for what you touched before opening a PR.
 
 ## Code conventions
 
-- TypeScript strict. Zod schemas are the source of truth for types (`z.infer`).
-- Idiomatic React: function components and hooks; MUI only for styling (theme and `sx`, no Tailwind).
-- Test behavior through public interfaces. Rules: Vitest unit tests. API: Fastify `inject`. UI: React Testing Library. One Playwright test covers the main demo path.
-- Keep modules small and deep; avoid speculative abstractions.
+In [CODING_STANDARDS.md](CODING_STANDARDS.md). The code review checks them; read it before adding a module or a component.
 
 ## Risk map
 
@@ -75,51 +72,24 @@ The map is in the red zone itself. You may add red entries, move files into the 
 
 Before opening a PR, run the `risk-map` skill's update mode. A hook adds a red file's entry to your context when you edit it with Edit, Write or NotebookEdit (not through the shell), and CI fails while any file is unmapped.
 
-Every PR description opens with a Risk section, from `node .claude/skills/risk-map/classify.mjs --base main` and the code review's Risk check:
-
-```md
-## Risk
-
-🔴 **Red zone: review closely**
-
-- `packages/core/src/rules/totals-mismatch.ts` (Validation rules and flags): line VAT is now checked per line.
-  Invariant: tolerances match the spec's table. Verified: `totals-mismatch.test.ts` "flags a line 2 cents off".
-- Trigger, DB query in `apps/server/src/api/invoices.ts`: scoped by `companyId`; `tenant-isolation.test.ts` covers it.
-
-🟢 **Green zone: skim**: 9 files (review UI, docs)
-
-<details><summary>Green files</summary>
-
-- `apps/web/src/invoices/InvoiceTable.tsx`
-- …
-
-</details>
-
-🗺️ **Map changes**: added `apps/server/src/erp/**` to the red zone (new ERP client).
-
-Risk review: 0 findings (Opus, high).
-```
-
-- Each red item says what changed, which invariant applies and how it was verified. Unmapped files, and red files the branch deleted, are listed as red.
-- Map changes are always listed; one that loosens the map says it needs the maintainer's approval.
-- The section ends with the Risk check's result. When nothing red changed, the whole section is one line: "No red-zone changes."
+Every PR description opens with a Risk section; the `raise-pr` skill has the format.
 
 ## Workflow
 
-Tickets are local files under `.scratch/<feature>/issues/` (git-ignored). For each ticket:
+**Planned work**: `grilling` → `to-spec` → `to-tickets` → `implement` (which runs `code-review`) → `raise-pr`. One ticket per session. Tickets are local files under `.scratch/<feature>/issues/` (git-ignored); feature specs are committed in `docs/specs/`.
 
-1. Create a branch `NN-slug` from `main`. If the ticket depends on an unmerged ticket, branch from that branch instead.
-2. Implement in small commits, test-first where it fits (always in the red zone).
-3. Run the `risk-map` skill's update mode, then push and open a PR with `gh`. The description contains:
-   - the Risk section, first (see "Risk map")
-   - the full ticket content (what to build, acceptance criteria as a checklist), since tickets aren't in the repo
-   - what changed and why
-   - how it was tested
-   - screenshots for UI changes
-4. **Never merge.** The maintainer reviews and merges every PR. After a merge, retarget any stacked PR to `main`.
+**Bugs**: `diagnosing-bugs`, then `raise-pr`.
+
+**Small direct requests**: make the change, run the checks, then `raise-pr`; no ticket or code review needed. If it turns out to change red-zone behaviour, stop, say so and suggest a ticket.
+
+For all of them:
+
+1. Branch from `main` (`NN-slug` for a ticket). If the ticket depends on an unmerged ticket, branch from that branch instead.
+2. Commit in small steps, test-first where it fits (always in the red zone).
+3. **Never merge.** The maintainer reviews and merges every PR. After a merge, retarget any stacked PR to `main`.
 
 CI runs typecheck, lint, unit and component tests on every PR, and fails while any file is missing from RISK-MAP.md. Evals and the Playwright test run locally.
 
-Project hooks (`.claude/settings.json`, scripts in `.claude/hooks/`) format every file an agent edits or writes with Prettier, and deny any tool call that reads `.env` (or names it in a shell command) or prints the API key. Don't work around the secrets guard; ask the maintainer instead. A third hook (`.claude/skills/risk-map/hook.mjs`) adds a red file's map entry to the agent's context after an edit.
+`.claude/settings.json` denies reading `.env` files (`.env.example` is fine) and `gh pr merge`. These rules catch accidents, they aren't a security boundary: never read or print secrets another way, and ask the maintainer instead of working around a denial. Its hooks format every file an agent edits or writes with Prettier (`.claude/hooks/format.sh`); another (`.claude/skills/risk-map/hook.mjs`) adds a red file's map entry to the agent's context after an edit.
 
-Project skills live in `.claude/skills/` (`to-tickets`, `implement`, `tdd`, `code-review`, `codebase-design`, `grilling`, `risk-map`).
+Project skills live in `.claude/skills/`; most are adapted from Matt Pocock's (see [THIRD-PARTY.md](.claude/skills/THIRD-PARTY.md)).

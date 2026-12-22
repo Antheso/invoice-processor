@@ -1,18 +1,8 @@
 {
+  "permissions": {
+    "deny": ["Read(.env)", "Read(.env.*)", "Read(!.env.example)", "Bash(gh pr merge *)"]
+  },
   "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Read|Edit|Write|NotebookEdit|Grep|Glob|Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/protect-secrets.js\"",
-            "timeout": 10,
-            "onFailure": "block"
-          }
-        ]
-      }
-    ],
     "PostToolUse": [
       {
         "matcher": "Edit|Write",

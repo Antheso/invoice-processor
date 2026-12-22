@@ -14,31 +14,4 @@ The map is in the red zone itself. You may add red entries, move files into the 
 
 Before opening a PR, run the `risk-map` skill's update mode. A hook adds a red file's entry to your context when you edit it with Edit, Write or NotebookEdit (not through the shell), and CI fails while any file is unmapped.
 
-Every PR description opens with a Risk section, from `node .claude/skills/risk-map/classify.mjs --base main` and the code review's Risk check:
-
-```md
-## Risk
-
-🔴 **Red zone: review closely**
-
-- `src/money/round.ts` (Money and dates): half a cent now rounds to even, not up.
-  Invariant: integer cents. Verified: `round.test.ts` "rounds half a cent to even".
-- Trigger, New DB query in `src/routes/reports.ts`: scoped by the tenant; the API test uses another tenant's id.
-
-🟢 **Green zone: skim**: 9 files (web UI, docs)
-
-<details><summary>Green files</summary>
-
-- `web/src/ReportTable.tsx`
-- …
-
-</details>
-
-🗺️ **Map changes**: added `src/payments/**` to the red zone (new payment client).
-
-Risk review: 0 findings (Opus, max).
-```
-
-- Each red item says what changed, which invariant applies and how it was verified. Unmapped files, and red files the branch deleted, are listed as red.
-- Map changes are always listed; one that loosens the map says it needs the maintainer's approval.
-- The section ends with the Risk check's result. When nothing red changed, the whole section is one line: "No red-zone changes."
+Every PR description opens with a Risk section; its format is in `.claude/skills/risk-map/pr-section.md`.

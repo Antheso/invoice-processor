@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Break a plan, spec, or conversation into a set of **tickets**: tracer-bullet vertical slices, each declaring the tickets that **block** it.
 
-Issues are tracked locally, not on GitHub: one Markdown file per ticket under `.scratch/<feature-slug>/issues/<NN>-<slug>.md`. The project spec is `docs/spec.md`.
+Issues are tracked locally, not on GitHub: one Markdown file per ticket under `.scratch/<feature-slug>/issues/<NN>-<slug>.md`. The project spec is `docs/spec.md`; feature specs from `to-spec` are in `docs/specs/`.
 
 ## Process
 
@@ -46,12 +46,14 @@ Present the proposed breakdown as a numbered list. For each ticket, show:
 - **Title**: short descriptive name
 - **Blocked by**: which other tickets (if any) must complete first
 - **What it delivers**: the end-to-end behaviour this ticket makes work
+- **Test seams**: where it will be tested
 
 Ask the user:
 
 - Does the granularity feel right? (too coarse / too fine)
 - Are the blocking edges correct: does each ticket only depend on tickets that genuinely gate it?
 - Should any tickets be merged or split further?
+- Are the test seams right? (only when the spec doesn't settle them)
 
 Iterate until the user approves the breakdown.
 
@@ -68,6 +70,10 @@ Work the **frontier**: any ticket whose blockers are all done. For a purely line
 # <NN>: <Ticket title>
 
 **What to build:** the end-to-end behaviour this ticket makes work, from the user's perspective, not a layer-by-layer implementation list.
+
+**Spec:** the file and section headings this ticket needs, so the agent reads only those.
+
+**Test seams:** the agreed seams this ticket is tested at, from the spec.
 
 **Blocked by:** the numbers/titles of the tickets that gate this one, or "None (can start immediately)".
 
