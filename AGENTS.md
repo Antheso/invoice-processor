@@ -90,6 +90,6 @@ For all of them:
 
 CI runs typecheck, lint, unit and component tests on every PR, and fails while any file is missing from RISK-MAP.md. Evals and the Playwright test run locally.
 
-Project hooks (`.claude/settings.json`, scripts in `.claude/hooks/`) format every file an agent edits or writes with Prettier, and deny any tool call that reads `.env` (or names it in a shell command) or prints the API key. Don't work around the secrets guard; ask the maintainer instead. A third hook (`.claude/skills/risk-map/hook.mjs`) adds a red file's map entry to the agent's context after an edit.
+`.claude/settings.json` denies reading `.env` files (`.env.example` is fine) and `gh pr merge`. These rules catch accidents, they aren't a security boundary: never read or print secrets another way, and ask the maintainer instead of working around a denial. Its hooks format every file an agent edits or writes with Prettier (`.claude/hooks/format.sh`); another (`.claude/skills/risk-map/hook.mjs`) adds a red file's map entry to the agent's context after an edit.
 
 Project skills live in `.claude/skills/`; most are adapted from Matt Pocock's (see [THIRD-PARTY.md](.claude/skills/THIRD-PARTY.md)).
