@@ -82,13 +82,13 @@ Red share limit: 60%
 
 ### Agent config and checks
 
-- Paths: `**/AGENTS.md`, `**/CLAUDE.md`, `RISK-MAP.md`, `docs/spec.md`, `.claude/**`, `.github/**`, `.gitignore`, `eslint.config.js`, `**/tsconfig*.json`
+- Paths: `**/AGENTS.md`, `**/CLAUDE.md`, `CODING_STANDARDS.md`, `RISK-MAP.md`, `docs/spec.md`, `.claude/**`, `.github/**`, `.gitignore`, `eslint.config.js`, `**/tsconfig*.json`
 - Why: loosening them quietly loosens every other guard; the red invariants cite the spec
 - Invariants:
   - Only the maintainer loosens the map, the hooks or the checks; agents may tighten them (AGENTS.md, "Risk map")
   - `.env` stays git-ignored, and the secrets guard keeps denying reads of it (AGENTS.md)
   - CI keeps running typecheck, lint, the tests and the risk map check on every PR
-  - TypeScript stays strict (AGENTS.md, "Code conventions")
+  - TypeScript stays strict (CODING_STANDARDS.md)
   - A change to what the spec says a red invariant cites is a change to that invariant (AGENTS.md, "Risk map", rule 3)
 
 ## Green zone
