@@ -150,6 +150,10 @@ To try it without an agent, use MCP Inspector:
 npx @modelcontextprotocol/inspector -e COMPANY_ID=company-001 pnpm --silent --dir "$PWD" mcp
 ```
 
+## Agent workflow
+
+The project is built with coding agents, one reviewed ticket at a time ([AGENTS.md](AGENTS.md)). Most of the skills in `.claude/skills/` are adapted from [Matt Pocock's skills](https://github.com/mattpocock/skills) (MIT, see [THIRD-PARTY.md](.claude/skills/THIRD-PARTY.md)). The [risk map](RISK-MAP.md) is this project's own: it marks the files where a bug would be costly and quiet, so agents, the review and the maintainer spend their attention there.
+
 ## Known limitations
 
 - No OCR: scanned or image-only invoices aren't supported.
