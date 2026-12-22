@@ -86,7 +86,7 @@ Red share limit: 60%
 - Why: loosening them quietly loosens every other guard; the red invariants cite the spec
 - Invariants:
   - Only the maintainer loosens the map, the hooks or the checks; agents may tighten them (AGENTS.md, "Risk map")
-  - `.env` stays git-ignored, and the secrets guard keeps denying reads of it (AGENTS.md)
+  - `.env` stays git-ignored, and `.claude/settings.json` keeps denying reads of it (AGENTS.md)
   - CI keeps running typecheck, lint, the tests and the risk map check on every PR
   - TypeScript stays strict (CODING_STANDARDS.md)
   - A change to what the spec says a red invariant cites is a change to that invariant (AGENTS.md, "Risk map", rule 3)
